@@ -41,11 +41,13 @@ type item struct {
 }
 
 type State struct {
-	Destination       string
-	Direct            bool
-	Compare           *comparison
-	PairNote, Address string
-	Visual            bool
+	Devices               []*device
+	AutoStop, AutoStopped bool
+	Destination           string
+	Direct                bool
+	Compare               *comparison
+	PairNote, Address     string
+	Visual                bool
 
 	ID                                string
 	Busy                              bool
@@ -56,6 +58,7 @@ type State struct {
 	Free                              int64
 }
 type App struct {
+	grants                              *grants
 	choosing, quitting                  bool
 	pairedCode, pairedAddress, pairedID string
 
@@ -177,6 +180,7 @@ func (a *App) share(ctx context.Context, dir, ip string) error {
 	}
 	n := ln.Addr().(*net.TCPAddr).Port
 	a.update(func(s *State) {
+		a.grants = &grants{ctx: ctx, prefix: code[:16], manual: code[16:], port: n}
 		s.Address = ip
 		if strconv.Itoa(n) != port {
 			s.Address = net.JoinHostPort(ip, strconv.Itoa(n))
@@ -187,6 +191,14 @@ func (a *App) share(ctx context.Context, dir, ip string) error {
 		s.IP = ip
 		s.Stage = "等待連線"
 		s.Note = "在接收端輸入傳送端 IP 與完整配對碼。請保持分享視窗開啟。"
+	})
+	g := a.grants
+	defer a.update(func(s *State) {
+		for _, d := range s.Devices {
+			d.cancel()
+		}
+		s.Devices = nil
+		a.grants = nil
 	})
 	visual := a.state.Visual
 	if visual {
@@ -205,10 +217,15 @@ func (a *App) share(ctx context.Context, dir, ip string) error {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		if visual && r.URL.Path == "/pair" {
-			gate.serve(ctx, a, w, r, code[16:])
+			gate.serve(ctx, a, w, r, token(10))
 			return
 		}
-		if r.Method != "GET" || r.ContentLength != 0 || subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+code[16:])) != 1 {
+		ip, _, _ := net.SplitHostPort(r.RemoteAddr)
+		var d *device
+		if r.Method == "GET" && r.ContentLength == 0 {
+			d = a.authorize(g, ip, r.Header.Get("Authorization"))
+		}
+		if d == nil || d.ctx.Err() != nil {
 			http.Error(w, "Denied", 403)
 			return
 		}
@@ -240,19 +257,7 @@ func (a *App) share(ctx context.Context, dir, ip string) error {
 		}
 		f := files[idx]
 		if r.URL.Path == "/ack" {
-			a.progress(idx, f.Size, "接收端已驗證")
-			a.check(idx, f.Size)
-			a.update(func(s *State) {
-				s.Stage = "收到驗證回報"
-				s.Note = f.Name + " SHA-256 相符"
-				for k := range files {
-					if s.Labels[k] != "接收端已驗證" {
-						return
-					}
-				}
-				s.Stage = "接收端已全部驗證"
-				s.Note = "請確認接收端顯示驗證完成，然後按停止分享。"
-			})
+			a.acknowledge(d, idx)
 			return
 		}
 		off, e := strconv.ParseInt(r.URL.Query().Get("offset"), 10, 64)
@@ -290,6 +295,9 @@ func (a *App) share(ctx context.Context, dir, ip string) error {
 		w.Header().Set("Content-Length", strconv.Itoa(len(b)))
 		w.Header().Set("Content-Type", "application/octet-stream")
 		for len(b) > 0 {
+			if d.ctx.Err() != nil {
+				return
+			}
 			n, e := w.Write(b[:min(1<<20, len(b))])
 			if e != nil {
 				return

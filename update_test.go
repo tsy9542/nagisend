@@ -112,6 +112,12 @@ func TestInstallFlow(t *testing.T) {
 		if source == releaseAPI {
 			return meta, nil
 		}
+		if source == releaseBase+r.Tag+"/manifest.txt" {
+			return []byte(manifestText(r.Tag, r.Assets[0])), nil
+		}
+		if source == releaseBase+r.Tag+"/manifest.sigstore.json" {
+			return []byte("fixture"), nil
+		}
 		if source == r.Assets[0].URL {
 			return b, nil
 		}
@@ -122,6 +128,15 @@ func TestInstallFlow(t *testing.T) {
 	u := &updater{path: path, original: st, view: updateView{Mode: "notify"}}
 	if e := u.perform(a, "startup", "", fetch); e != nil || u.view.Installed || u.view.Latest != r.Tag {
 		t.Fatal("notice", e)
+	}
+	if e := u.perform(a, "install", r.Tag, fetch); e == nil || u.view.Installed {
+		t.Fatal("invalid signature installed")
+	}
+	u.verify = func(b, s []byte) error {
+		if string(s) != "fixture" {
+			t.Fatal("missing proof")
+		}
+		return nil
 	}
 	a.state.Busy = true
 	if e := u.perform(a, "install", r.Tag, fetch); e == nil || u.view.Installed {

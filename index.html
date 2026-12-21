@@ -182,7 +182,7 @@ header:before{content:"";position:absolute;left:76%;top:50%;transform:translate(
  <div class="spread"><h2>軟體更新</h2><small id="upStatus" role="status"></small></div>
  <div class="updateRow"><select id="upMode" aria-label="啟動時更新方式"><option value="notify">啟動時檢查並通知</option><option value="auto">啟動時自動安裝（閒置時）</option><option value="manual">只手動檢查</option></select>
  <button id="checkNow">檢查更新</button><button class="primary" id="install" hidden>安裝更新</button></div>
- <p class="hint">檢查時會連線至 GitHub。更新只替換 Nagi.exe，保留舊版備份，下次開啟生效。已核對摘要的更新包仍無發行者數位簽章。兩台電腦需分別設定。</p>
+ <p class="hint">檢查時會連線至 GitHub。更新只替換 Nagi.exe，保留舊版備份，下次開啟生效。安裝前會核對 Sigstore 發布簽章。Windows 自簽憑證不具公開信任。兩台電腦需分別設定。</p>
  <small id="backup"></small>
 </article>
 <section><article>
@@ -195,8 +195,10 @@ header:before{content:"";position:absolute;left:76%;top:50%;transform:translate(
 <div class="hint" id="location" role="status"></div>
 <div id="method"><label for="how">配對方式</label><select id="how"><option value="visual">雙端確認（六位數）</option><option value="manual">手動輸入長碼</option></select></div>
 <div id="from"><label for="ip">傳送端 Wi-Fi IPv4</label><select id="ip"></select><button id="retry" hidden>重新偵測</button>
+<label for="finishMode">驗證完成後</label><select id="finishMode"><option value="stop">自動停止分享（預設）</option><option value="keep">保持分享，等我手動停止</option></select>
 <div id="pair" class="pair" hidden>
 <strong id="pairStatus" role="status"></strong>
+<div id="devices"></div>
 <div id="credentials" hidden>
 <small>傳送端 IP</small><b id="host"></b>
 <small>本次配對碼</small><b id="published"></b>
@@ -403,6 +405,22 @@ function paint(s){
  for(let v of ['send','receive','verify','dir','ip','code','remote','pick','file','quit','refresh','retry'])$(v).disabled=busy||picking;
  $('test').disabled=picking||starting;
  $('start').hidden=busy;$('test').hidden=busy||mode!=='receive';$('pause').hidden=!busy;$('pause').textContent=s.Mode==='send'?'停止分享':'暫停';
+ $('finishMode').disabled=busy||starting;
+ const list=$('devices'),devices=s.Devices||[],stamp=JSON.stringify(devices);
+ if(list.dataset.stamp!==stamp){
+ list.dataset.stamp=stamp;list.replaceChildren();
+ if(devices.length){
+ const h=document.createElement('p');h.textContent='已授權連線 · '+devices.length;list.append(h);
+ for(const d of devices){
+ const row=document.createElement('p'),btn=document.createElement('button');
+ row.textContent=d.IP+' · '+d.Since+' · 已驗證 '+d.Verified+'/'+s.Sizes.length+' ';
+ btn.textContent='撤銷';btn.setAttribute('aria-label','撤銷 '+d.IP+' '+d.Since);
+ btn.onclick=async()=>{btn.disabled=true;try{await call('revoke',{ID:d.ID});await poll()}catch(e){error(e);btn.disabled=false}};
+ row.append(btn);list.append(row)
+ }
+ const tip=document.createElement('small');tip.textContent=s.Visual?'每次配對獨立授權。撤銷後，已傳出的資料仍會保留。':'長碼限首台連線，撤銷後會產生新碼。';list.append(tip)
+ }
+ }
  $('pair').hidden=!(busy&&s.Mode==='send');
  $('credentials').hidden=!s.Code;
  if(!s.Code)$('copyNote').textContent='';
@@ -447,7 +465,7 @@ async function begin(m){if(starting||busy||picking||(m==='receive'&&!dest))retur
  $('how').disabled=$('start').disabled=$('test').disabled=true;
  $('stage').textContent='啟動中…';
  if(m==='send'){$('pair').hidden=false;$('credentials').hidden=true;$('pairStatus').textContent='正在啟動分享…'}
- try{await call('start',{Mode:m,Visual:visual(),Direct:direct(),Destination:dest,ID:preview,IP:(m==='send'?$('ip'):$('remote')).value.trim(),Code:$('code').value,Dir:$('dir').value});await poll()}catch(e){$('pair').hidden=true;error(e);$('stage').textContent='需要處理'}finally{starting=false;$('how').disabled=busy;$('test').disabled=false;syncStart();if(!busy)scheduleSearch()}}
+ try{await call('start',{Mode:m,KeepOpen:$('finishMode').value==='keep',Visual:visual(),Direct:direct(),Destination:dest,ID:preview,IP:(m==='send'?$('ip'):$('remote')).value.trim(),Code:$('code').value,Dir:$('dir').value});await poll()}catch(e){$('pair').hidden=true;error(e);$('stage').textContent='需要處理'}finally{starting=false;$('how').disabled=busy;$('test').disabled=false;syncStart();if(!busy)scheduleSearch()}}
 for(let m of ['send','receive','verify'])$(m).onclick=()=>{if(!starting)choose(m)}
 $('dir').oninput=place;$('start').onclick=()=>begin(mode);$('test').onclick=()=>begin('test');
 $('pause').onclick=()=>call('pause').then(poll).catch(error);

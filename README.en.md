@@ -13,18 +13,18 @@ Nagi sends files directly between two PCs on a trusted LAN. The Go binary serves
 1. Unzip the same release on both PCs. Launch Nagi.exe and keep the console open. Its private local URL can reopen the panel.
 2. On the sender (傳送), select files from one folder with 選擇檔案 or choose a folder with 選擇資料夾. You can also drop items from one directory onto Nagi.exe in Explorer. Review hidden files before sharing. Choose your LAN adapter and press 開始分享. Reading the source once creates the SHA-256 manifest.
 3. On the receiver (接收), choose the destination parent. Select the sender's IP from discovery or enter it manually. Include the port if displayed. Use 雙端確認 on both PCs, select 發起配對 on the receiver and compare all six digits within 90 seconds. Reject unexpected or mismatched prompts. Select 數字相同 on both devices only if all digits match. Review the resulting manifest and select 接收或續傳.
-4. Wait for 驗證完成. Each file is read back and checked before publication. Stop sharing with 停止分享. Closing the browser alone does not stop the process.
+4. Wait for 驗證完成. Each file is read back and checked before publication. By default sharing stops after every authorized session acknowledges all files. Revoke individual sessions with 撤銷. Manual codes bind to the first IP and rotate on revocation. Use 停止分享 if a peer leaves without acknowledging. Closing the browser alone does not stop the process.
 5. To resume, select the same sources and destination parent, pair again and preview. Keep the .nagisend.part and .sha256 files. For offline verification (只驗證) select the directory containing .nagisend.json.
 
 ## Updates and file locations
 
-Install v1.4.0 once on both PCs in writable private folders. Keep the name Nagi.exe. Update settings (更新設定) default to checking GitHub at launch and notifying you. Opt in on both PCs to automatic installation at startup while idle, or choose manual checks only. Updates replace just the EXE, take effect on the following launch, and keep a .bak copy. If busy, check again after the transfer. GitHub supplies the release and its checksum. There is no independent publisher signature. See [review and recovery notes in Chinese](REVIEW.md).
+Install v1.5.0 once on both PCs in writable private folders. Keep the name Nagi.exe. Update settings (更新設定) default to checking GitHub at launch and notifying you. Opt in on both PCs to automatic installation at startup while idle, or choose manual checks only. Updates replace just the EXE, take effect on the following launch, and keep a .bak copy. If busy, check again after the transfer. v1.4.0 can upgrade using the existing GitHub digest check. Official v1.5.0 builds also require a Sigstore manifest signed by the main release workflow for subsequent upgrades. Self-signed Authenticode does not establish publisher trust. See [review and recovery notes in Chinese](REVIEW.md).
 
 The receiver shows the full destination before you accept. Use a separate batch by default, or direct mode for a dedicated new or empty folder. Direct mode also allows an exact matching manifest for resuming. Keep .nagisend.json for offline checks. Existing Nagi- and NagiSend- batches can be resumed under their original parent.
 
 ## Protocol and limits
 
-Private IPv4, repeated UDP 49277 discovery while waiting, and TCP 49276 data with automatic fallback to an OS-assigned port. Update both PCs to 1.4.0. The default pairing flow uses a SHA-256 commitment to the receiver nonce, a sender challenge and the TLS 1.3 exporter bound to both values. The temporary self-signed certificate is initially untrusted. Human comparison is essential. The sender releases a bearer credential over this same channel only after both approvals. Later transfers pin the certificate fingerprint. This custom protocol has not been independently audited. One pending request per share, four seconds between attempts. Stop sharing to revoke all prior grants. No permanent device trust.
+Private IPv4, repeated UDP 49277 discovery while waiting, and TCP 49276 data with automatic fallback to an OS-assigned port. Update both PCs to 1.5.0. The default pairing flow uses a SHA-256 commitment to the receiver nonce, a sender challenge and the TLS 1.3 exporter bound to both values. The temporary self-signed certificate is initially untrusted. Human comparison is essential. The sender releases a bearer credential over this same channel only after both approvals. Later transfers pin the certificate fingerprint. This custom protocol has not been independently audited. One pending request per share, four seconds between attempts. Stop sharing to revoke all prior grants. No permanent device trust.
 
 Optional manual mode (手動輸入長碼) bypasses numeric comparison and requires private delivery of the entire long code. A ninth group carries the fallback port in hex without changing the original credential. Copy pairing information (複製配對資訊) on the sender and paste it into the receiver’s code field via a trusted private channel, or enter it manually. Clipboard content does not automatically travel between computers through Nagi. Avoid shared clipboard history. Stop unused shares, including older windows. Broadcasts advertise availability and an optional fallback port. Discovery does not establish identity. Share the pairing code privately. It pins the ephemeral TLS 1.3 certificate and carries a bearer secret. Anyone with it can read the share until stopped. Use trusted local directories and keep backups. Received files are not scanned for malware. An offline manifest can itself be changed.
 
@@ -32,7 +32,7 @@ Three workers handle separate files. Each commits 16 MiB blocks sequentially and
 
 ## Build and test
 
-Go 1.24+ standard library. Run build.cmd on Windows or use the commands below on Linux. Builds are unsigned. Test on noncritical data first.
+Go 1.24+ standard library. Run build.cmd on Windows or use the commands below on Linux. Local builds are unsigned and fail closed on update installation. See CI for the sigstore build tag and release dependencies. Test on noncritical data first.
 
 ```sh
 go test -race ./...

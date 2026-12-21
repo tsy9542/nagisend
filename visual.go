@@ -116,7 +116,14 @@ func (a *App) compare(ctx context.Context, c *tls.Conn, reader io.Reader, number
 		return "", stoppedPair
 	}
 	if server {
+		a.mu.Lock()
+		d := a.grant(ip, secret)
+		a.mu.Unlock()
+		if d == nil {
+			return "", stoppedPair
+		}
 		if _, e := io.WriteString(c, secret); e != nil {
+			_ = a.revoke(d.ID)
 			return "", stoppedPair
 		}
 		return "", nil

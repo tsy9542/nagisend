@@ -238,7 +238,13 @@ type updateView struct {
 	Version, Mode, Message, Latest, Backup string
 	Working, Installed, Supported          bool
 }
+
+func manifestText(tag string, a releaseAsset) string {
+	return fmt.Sprintf("nagi/windows-amd64\n%s\n%s\n%d\n%s\n", tag, packageName, a.Size, a.Digest)
+}
+
 type updater struct {
+	verify   func([]byte, []byte) error
 	mu       sync.Mutex
 	view     updateView
 	asset    releaseAsset
@@ -357,6 +363,25 @@ func (u *updater) perform(a *App, action, expected string, fetch func(context.Co
 	}
 	u.view.Message = "下載並驗證 " + latest.Tag + "…"
 	u.mu.Unlock()
+	base := releaseBase + latest.Tag + "/"
+	msg, e := fetch(ctx, base+"manifest.txt", 1024)
+	if e != nil {
+		return e
+	}
+	if string(msg) != manifestText(latest.Tag, asset) {
+		return errors.New("更新清單不符，已取消安裝")
+	}
+	proof, e := fetch(ctx, base+"manifest.sigstore.json", 512<<10)
+	if e != nil {
+		return e
+	}
+	verify := u.verify
+	if verify == nil {
+		verify = checkSignature
+	}
+	if e = verify(msg, proof); e != nil {
+		return fmt.Errorf("發布簽章驗證失敗，已取消安裝：%w", e)
+	}
 	b, e = fetch(ctx, asset.URL, asset.Size)
 	if e != nil {
 		return e

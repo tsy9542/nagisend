@@ -2,7 +2,6 @@ name: Test and package Nagi
 on:
   push:
     branches: [main]
-    tags: ['v*']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -30,32 +29,73 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    if: github.event_name != 'pull_request'
+      id-token: write
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.repository == 'tsy9542/nagisend'
+    concurrency: nagi-release
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5
         with:
           go-version: stable
           cache: false
-      - run: |
-          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags="-s -w" -o Nagi.exe .
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab
+        with:
+          cosign-release: 'v3.1.5'
+      - name: Build release verifier
+        run: |
+          go get github.com/sigstore/sigstore-go/pkg/{verify,bundle,root}@v1.4.2
+          go mod verify
+          go test -tags sigstore ./...
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -tags sigstore -trimpath -buildvcs=false -ldflags="-s -w" -o unsigned.exe .
+          sudo apt-get update -qq
+          sudo apt-get install -y osslsigncode
+      - name: Sign Windows executable and verify Authenticode
+        env:
+          PFX_B64: ${{ secrets.NAGI_PFX_BASE64 }}
+          PFX_PASSWORD: ${{ secrets.NAGI_PFX_PASSWORD }}
+        run: |
+          umask 077
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          if [[ -n "$PFX_B64" ]]; then
+            printf %s "$PFX_B64" | base64 -d > "$work/code.pfx"
+            printf %s "$PFX_PASSWORD" > "$work/pass"
+            osslsigncode sign -pkcs12 "$work/code.pfx" -readpass "$work/pass" -ts http://timestamp.digicert.com -h sha256 -in unsigned.exe -out Nagi.exe
+            osslsigncode verify -CAfile /etc/ssl/certs/ca-certificates.crt -in Nagi.exe
+            echo 'SIGNING=Authenticode with publisher certificate' >> "$GITHUB_ENV"
+          else
+            test -z "$PFX_PASSWORD"
+            openssl req -x509 -newkey rsa:3072 -nodes -sha256 -days 365 -subj '/CN=Nagi Test Only - Self Signed' -addext 'extendedKeyUsage=codeSigning' -addext 'basicConstraints=critical,CA:FALSE' -keyout "$work/key" -out "$work/cert"
+            osslsigncode sign -certs "$work/cert" -key "$work/key" -h sha256 -in unsigned.exe -out Nagi.exe
+            osslsigncode verify -CAfile "$work/cert" -in Nagi.exe
+            echo 'SIGNING=Self-signed Authenticode test certificate, not a Windows trusted publisher' >> "$GITHUB_ENV"
+          fi
+      - name: Sign release manifest and exercise the client verifier
+        run: |
+          tag=$(cat VERSION)
+          [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           zip Nagi-Windows-x64.zip Nagi.exe VERSION LICENSE README.md README.en.md REVIEW.md fonts/OFL.txt
           sha256sum Nagi-Windows-x64.zip > SHA256SUMS.txt
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Nagi-Windows-x64
-          path: |
-            Nagi-Windows-x64.zip
-            SHA256SUMS.txt
-      - if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+          printf 'nagi/windows-amd64\n%s\nNagi-Windows-x64.zip\n%s\nsha256:%s\n' "$tag" "$(stat -c%s Nagi-Windows-x64.zip)" "$(cut -d' ' -f1 SHA256SUMS.txt)" > manifest.txt
+          cosign sign-blob --yes --bundle manifest.sigstore.json manifest.txt
+          NAGI_CHECK_RELEASE=1 go test -count=1 -v -tags sigstore -run '^TestReleaseProof$' .
+      - name: Publish verified package
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag=$(cat VERSION)
-          [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
-          if [[ "$GITHUB_REF" == refs/tags/* ]]; then tag="$GITHUB_REF_NAME"; fi
-          [[ "$tag" == "$(cat VERSION)" ]] || exit 1
           if gh release view "$tag" >/dev/null 2>&1; then exit 0; fi
-          gh release create "$tag" Nagi-Windows-x64.zip SHA256SUMS.txt --target "$GITHUB_SHA" --title "Nagi 凪 $tag" --notes "Quietly, files move. 靜靜地，讓檔案抵達。 Windows x64 · First install: extract the ZIP on both PCs. Choose update preferences in Nagi. Unsigned binary."
+          gh release create "$tag" Nagi-Windows-x64.zip SHA256SUMS.txt manifest.txt manifest.sigstore.json --target "$GITHUB_SHA" --title "Nagi 凪 $tag" --notes "Windows x64 · $SIGNING. Sigstore-signed update manifest. Per-session revocation and automatic stop after all receivers acknowledge verification. Restart after updating."
+  upgrade:
+    needs: package
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Test public v1.4.0 auto upgrade, backup and restart
+        shell: pwsh
+        run: ./.github/upgrade.ps1

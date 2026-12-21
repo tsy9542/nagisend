@@ -131,6 +131,14 @@ func TestVisualPairing(t *testing.T) {
 				if files, _, e := p.catalog(ctx); e != nil || len(files) != 1 {
 					t.Fatal("manifest unavailable after approvals", e)
 				}
+				var id string
+				sender.update(func(s *State) { id = s.Devices[0].ID })
+				if sender.revoke(id) != nil {
+					t.Fatal("revoke")
+				}
+				if _, _, e := p.catalog(ctx); e == nil {
+					t.Fatal("revoked token read catalog")
+				}
 			case <-time.After(5 * time.Second):
 				t.Fatal("pair hung")
 			}

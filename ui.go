@@ -21,6 +21,7 @@ import (
 var assets embed.FS
 
 type request struct {
+	KeepOpen                        bool
 	Direct                          bool
 	Destination                     string
 	Visual                          bool
@@ -115,6 +116,7 @@ func (a *App) start(q request) error {
 	a.state.Direct = q.Direct
 	a.state.Destination = q.Destination
 	a.state.Visual = visual
+	a.state.AutoStop = q.Mode == "send" && !q.KeepOpen
 	if q.Mode == "test" {
 		a.state.Address = address
 	}
@@ -151,7 +153,10 @@ func (a *App) start(q request) error {
 			}
 			s.Busy = false
 			s.Code = ""
-			if paused {
+			if s.AutoStopped {
+				s.Stage = "已自動停止分享"
+				s.Note = "所有授權接收端皆已回報驗證完成，本次授權已失效。"
+			} else if paused {
 				s.Stage = "已暫停"
 				s.Note = "已保留檔案。請選原本的資料夾再啟動。"
 			} else if err != nil {
@@ -256,6 +261,8 @@ func main() {
 			err = a.decide(q.ID, q.Action == "approve")
 		case "start":
 			err = a.start(q)
+		case "revoke":
+			err = a.revoke(q.ID)
 		case "pause":
 			a.update(func(s *State) {
 				if s.Busy {
