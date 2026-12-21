@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"net"
 	"sort"
+	"strconv"
+	"strings"
 	"time"
 )
 
@@ -36,7 +38,11 @@ func broadcasts(ip string, addrs []net.Addr) []net.IP {
 	}
 	return out
 }
-func announce(ctx context.Context, ip string) {
+func announce(ctx context.Context, ip string, n int) {
+	msg := beacon
+	if strconv.Itoa(n) != port {
+		msg += " " + strconv.Itoa(n)
+	}
 	if !validIP(ip) {
 		return
 	}
@@ -51,7 +57,7 @@ func announce(ctx context.Context, ip string) {
 	defer tick.Stop()
 	for {
 		for _, dst := range targets {
-			_, _ = conn.WriteToUDP([]byte(beacon), &net.UDPAddr{IP: dst, Port: discoveryPort})
+			_, _ = conn.WriteToUDP([]byte(msg), &net.UDPAddr{IP: dst, Port: discoveryPort})
 		}
 		select {
 		case <-ctx.Done():
@@ -80,7 +86,22 @@ func nearby() ([]string, error) {
 			break
 		}
 		ip := peer.IP.String()
-		if string(buf[:n]) == beacon && validIP(ip) && !seen[ip] {
+		msg := string(buf[:n])
+		if !validIP(ip) {
+			continue
+		}
+		if msg != beacon {
+			suffix, ok := strings.CutPrefix(msg, beacon+" ")
+			if !ok {
+				continue
+			}
+			_, p, err := endpoint(ip + ":" + suffix)
+			if err != nil {
+				continue
+			}
+			ip = net.JoinHostPort(ip, p)
+		}
+		if !seen[ip] {
 			seen[ip] = true
 			list = append(list, ip)
 		}

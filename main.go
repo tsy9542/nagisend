@@ -41,6 +41,10 @@ type item struct {
 }
 
 type State struct {
+	Compare           *comparison
+	PairNote, Address string
+	Visual            bool
+
 	ID                                string
 	Busy                              bool
 	Mode, Stage, Note, Path, IP, Code string
@@ -50,6 +54,8 @@ type State struct {
 	Free                              int64
 }
 type App struct {
+	pairedCode, pairedAddress, pairedID string
+
 	mu     sync.Mutex
 	state  State
 	cancel context.CancelFunc
@@ -168,12 +174,24 @@ func (a *App) share(ctx context.Context, dir, ip string) error {
 	}
 	n := ln.Addr().(*net.TCPAddr).Port
 	a.update(func(s *State) {
-		s.Code = pairingText(code, n)
+		s.Address = ip
+		if strconv.Itoa(n) != port {
+			s.Address = net.JoinHostPort(ip, strconv.Itoa(n))
+		}
+		if !s.Visual {
+			s.Code = pairingText(code, n)
+		}
 		s.IP = ip
 		s.Stage = "等待連線"
 		s.Note = "在接收端輸入傳送端 IP 與完整配對碼。請保持分享視窗開啟。"
 	})
-	go announce(ctx, ip)
+	visual := a.state.Visual
+	if visual {
+		a.say("等待配對", "請在接收端選擇這台電腦並發起配對。")
+	}
+	gate := new(pairGate)
+	defer gate.stop()
+	go announce(ctx, ip, n)
 	var single sync.RWMutex
 	stopped := false
 	pool := make(chan []byte, 3)
@@ -181,6 +199,10 @@ func (a *App) share(ctx context.Context, dir, ip string) error {
 		pool <- make([]byte, chunk)
 	}
 	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if visual && r.URL.Path == "/pair" {
+			gate.serve(ctx, a, w, r, code[16:])
+			return
+		}
 		if r.Method != "GET" || subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+code[16:])) != 1 {
 			http.Error(w, "Denied", 403)
 			return

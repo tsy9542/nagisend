@@ -20,7 +20,10 @@ import (
 //go:embed fonts/*
 var assets embed.FS
 
-type request struct{ ID, Action, Mode, IP, Code, Dir string }
+type request struct {
+	Visual                          bool
+	ID, Action, Mode, IP, Code, Dir string
+}
 
 func lastFolder(path string) string {
 	root, e := os.UserConfigDir()
@@ -62,21 +65,43 @@ func (a *App) start(q request) error {
 	}
 	dir := strings.Join(paths, "\n")
 
-	if q.Mode != "verify" && !validIP(q.IP) {
-		return errors.New("請輸入傳送端 Wi-Fi 的私人 IPv4 位址，例如 172.20.10.2")
-	}
 	var code, target string
+	visual := q.Visual
+	address := q.IP
 	if q.Mode == "receive" || q.Mode == "test" {
-		var err error
-		code, target, err = parsePairing(q.Code)
-		if err != nil {
-			return err
+		ip, p, e := endpoint(address)
+		if e != nil {
+			return e
 		}
-	} else if q.Mode != "send" && q.Mode != "verify" {
+		q.IP = ip
+		if visual {
+			target = p
+			if q.Mode == "receive" {
+				if q.ID == "" || q.ID != a.pairedID || address != a.pairedAddress || a.pairedCode == "" {
+					return errors.New("請重新發起配對並確認清單")
+				}
+				code = a.pairedCode
+			}
+		} else {
+			code, target, e = parsePairing(q.Code)
+			if e != nil {
+				return e
+			}
+		}
+	} else if q.Mode == "send" {
+		if !validIP(q.IP) {
+			return errors.New("請選擇傳送端的私人 IPv4 位址")
+		}
+	} else if q.Mode != "verify" {
 		return errors.New("未知模式")
 	}
+	a.pairedID, a.pairedAddress, a.pairedCode = "", "", ""
 	a.state = initial()
 	a.state.Mode = q.Mode
+	a.state.Visual = visual
+	if q.Mode == "test" {
+		a.state.Address = address
+	}
 	a.state.Stage = "準備中"
 	a.state.Path = dir
 	a.state.Busy = true
@@ -90,6 +115,14 @@ func (a *App) start(q request) error {
 		case "verify":
 			err = a.runReceive(ctx, peer{}, dir, q.Mode, "")
 		default:
+			if visual && q.Mode == "test" {
+				a.say("連線中", "正在向傳送端發出配對請求。")
+				code, err = a.negotiate(ctx, q.IP, target)
+				if err != nil {
+					break
+				}
+				a.say("雙方已確認", "正在讀取檔案清單。")
+			}
 			p := peer{client(code), "https://" + net.JoinHostPort(q.IP, target), code[16:]}
 			defer p.cli.CloseIdleConnections()
 			err = a.runReceive(ctx, p, dir, q.Mode, q.ID)
@@ -97,6 +130,9 @@ func (a *App) start(q request) error {
 		paused := ctx.Err() != nil
 		cancel()
 		a.update(func(s *State) {
+			if err == nil && !paused && visual && q.Mode == "test" {
+				a.pairedCode, a.pairedID, a.pairedAddress = code, s.ID, address
+			}
 			s.Busy = false
 			s.Code = ""
 			if paused {
@@ -167,6 +203,8 @@ func main() {
 		case "state":
 			a.update(func(s *State) { write(s) })
 			return
+		case "approve", "reject":
+			err = a.decide(q.ID, q.Action == "approve")
 		case "start":
 			err = a.start(q)
 		case "pause":
@@ -212,7 +250,7 @@ func main() {
 		write(map[string]bool{"ok": true})
 	})
 	url := base + "/#" + key
-	fmt.Println("Nagi 1.2.1 | Keep this window open.\nIf the browser does not open, paste this private URL into your browser:\n" + url)
+	fmt.Println("Nagi 1.3.0 | Keep this window open.\nIf the browser does not open, paste this private URL into your browser:\n" + url)
 	show(url)
 	log.Fatal((&http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second, WriteTimeout: 30 * time.Second}).Serve(ln))
 }
