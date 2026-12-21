@@ -33,3 +33,8 @@ func show(string)                    {}
 func folder(string)                  {}
 func pick(file bool) (string, error) { return "", nil }
 func linked(st os.FileInfo) bool     { return st.Mode()&os.ModeSymlink != 0 }
+
+func singleLink(f *os.File) bool {
+	var info syscall.Stat_t
+	return syscall.Fstat(int(f.Fd()), &info) == nil && info.Nlink == 1
+}

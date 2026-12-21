@@ -134,6 +134,18 @@ header:before{content:"";position:absolute;left:76%;top:50%;transform:translate(
 #method select{font-size:14px;flex:1}
 #pairStatus{white-space:pre-line}
 #test.primary{background:linear-gradient(160deg,#3774c6,#20548d)}
+#updates{margin:0 0 18px}
+.updateRow{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:12px 0}
+.updateRow select{flex:1 1 240px}
+.updateRow button{flex:1 0 auto}
+#upToggle{min-height:44px}
+#upToggle[data-ready]{background:#fff;color:#1f558a}
+#location{white-space:pre-wrap;user-select:text}
+#location[data-blocked]{color:#9a2828}
+#location[data-ready]{padding:10px 12px;background:#e2f4f0;border-radius:12px;color:#13514d}
+#pageFiles{margin-top:8px}
+#pageFiles button{padding:6px 12px;font-size:13px}
+@media(max-width:440px){header .badge{font-size:11px;gap:4px}header .brand p{display:none}header .logo{display:none}}
 </style>
 <body>
 <svg class="sky" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
@@ -164,15 +176,23 @@ header:before{content:"";position:absolute;left:76%;top:50%;transform:translate(
 <main>
 <header>
  <div class="brand"><div class="logo"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M2 8H22L17 3M22 16H2L7 21"/></svg></div><div><h1>Nagi <em>凪</em></h1><p>Quietly, files move. <span>　靜靜地，讓檔案抵達。</span></p></div></div>
- <small class="badge"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M2 8Q12 0 22 8M5 12Q12 6 19 12M8 16Q12 12 16 16M12 20h.1"/></svg> LAN · 1.3.1</small>
+ <button class="badge" id="upToggle" aria-controls="updates" aria-expanded="false">更新設定 · <span id="version">Nagi</span></button>
 </header>
+<article id="updates" hidden>
+ <div class="spread"><h2>軟體更新</h2><small id="upStatus" role="status"></small></div>
+ <div class="updateRow"><select id="upMode" aria-label="啟動時更新方式"><option value="notify">啟動時檢查並通知</option><option value="auto">啟動時自動安裝（閒置時）</option><option value="manual">只手動檢查</option></select>
+ <button id="checkNow">檢查更新</button><button class="primary" id="install" hidden>安裝更新</button></div>
+ <p class="hint">檢查時會連線至 GitHub。更新只替換 Nagi.exe，保留舊版備份，下次開啟生效。已核對摘要的更新包仍無發行者數位簽章。兩台電腦需分別設定。</p>
+ <small id="backup"></small>
+</article>
 <section><article>
 <div class="tabs" role="group" aria-label="操作模式"><button id="send"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M12 16V3M6 9L12 3L18 9M4 14V20H20V14"/></svg>傳送</button><button id="receive"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M12 3V16M6 10L12 16L18 10M4 16V21H20V16"/></svg>接收</button><button id="verify"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M12 2L21 6V11Q20 18 12 22Q4 18 3 11V6ZM8 12L11 15L16 9"/></svg>只驗證</button></div>
 <p id="tip" class="hint"></p>
 <label for="dir" id="dirlabel">來源路徑</label>
 <textarea id="dir" rows="2" spellcheck="false" placeholder="選擇檔案或貼上路徑"></textarea>
 <div class="row"><button id="file"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M5 3H14L20 9V21H5ZM14 3V9H20M9 13H16M9 17H14"/></svg>選擇檔案</button><button id="pick"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M2 7Q2 4 5 4H10L13 7H20Q22 7 22 9V17Q22 20 19 20H5Q2 20 2 17ZM3 10H21"/></svg>選擇資料夾</button></div>
-<div role="status" class="hint" id="pickStatus"></div><div class="hint" id="location"></div>
+<div role="status" class="hint" id="pickStatus"></div><div id="layout" hidden><label for="saveMode">收件方式</label><select id="saveMode"><option value="batch">獨立批次（預設）</option><option value="direct">直接存入指定空資料夾</option></select></div>
+<div class="hint" id="location" role="status"></div>
 <div id="method"><label for="how">配對方式</label><select id="how"><option value="visual">雙端確認（六位數）</option><option value="manual">手動輸入長碼</option></select></div>
 <div id="from"><label for="ip">傳送端 Wi-Fi IPv4</label><select id="ip"></select><button id="retry" hidden>重新偵測</button>
 <div id="pair" class="pair" hidden>
@@ -192,7 +212,7 @@ header:before{content:"";position:absolute;left:76%;top:50%;transform:translate(
 <div class="spread"><h2 id="action">傳輸進度</h2><span id="stage" class="badge">待命</span></div>
 <div class="spread numbers"><span id="pct" class="hero">0.00%</span><span id="total"></span></div><div class="track"><i id="bar" style="width:0"></i></div>
 <div class="metric"><div><small id="rateTitle">傳輸速度</small><b id="rate">—</b></div><div><small id="etaTitle">傳輸剩餘時間</small><b id="eta">—</b></div><div><small>已通過驗證</small><b id="count">0 / 0</b></div></div>
-<div class="list"><div class="spread"><h2><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M8 6H21M8 12H21M8 18H21M3 6H4M3 12H4M3 18H4"/></svg>檔案清單</h2><small id="free">SHA-256</small></div><div id="files"></div><div id="empty">
+<div class="list"><div class="spread"><h2><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M8 6H21M8 12H21M8 18H21M3 6H4M3 12H4M3 18H4"/></svg>檔案清單</h2><small id="free">SHA-256</small></div><div id="pageFiles" class="spread" hidden><button id="prevFiles">上一頁</button><small id="filePage"></small><button id="nextFiles">下一頁</button></div><div id="files"></div><div id="empty">
 <svg viewBox="0 0 164 114" aria-hidden="true">
 <defs>
 <linearGradient id="lid" x2=".23" y2="1"><stop stop-color="#d1eaff" stop-opacity=".96"/><stop offset="1" stop-color="#80afe6" stop-opacity=".82"/></linearGradient>
@@ -229,7 +249,7 @@ async function call(Action,more={}){
  try{r=await fetch('/api',{signal:controller.signal,method:'POST',headers:{'X-Session':key},body:JSON.stringify({Action,...more})})}
  catch{throw Error('本機程式未回應。請確認黑色視窗仍開啟，並重新整理本頁。')}
  finally{clearTimeout(timer)}
- if(!r.ok)throw Error('請用黑色視窗中的完整網址開啟工作台。');let d=await r.json();if(d.error)throw Error(d.error);return d}
+ if(r.status===413)throw Error('所選路徑太多，請改選整個資料夾或分批傳送。');if(!r.ok)throw Error('請用黑色視窗中的完整網址開啟工作台。');let d=await r.json();if(d.error)throw Error(d.error);return d}
 let reviewed=null;
 const visual=()=>$('how').value==='visual';
 function methodUI(){
@@ -265,14 +285,45 @@ async function reply(action){
 $('approve').onclick=()=>reply('approve');
 $('reject').onclick=()=>reply('reject');
 $('compare').oncancel=e=>{e.preventDefault();reply('reject')};
+let dest='',destKey='',destTimer,revision=0;
+const direct=()=>$('saveMode').value==='direct';
+function showPath(text,ready=false,blocked=false){
+ const label=$('location');
+ label.textContent=text;
+ label.toggleAttribute('data-ready',ready);
+ label.toggleAttribute('data-blocked',blocked);
+}
+function refreshDestination(){
+ $('layout').hidden=mode!=='receive';
+ $('saveMode').disabled=busy||picking||starting;
+ const key=JSON.stringify([mode,preview,$('dir').value,direct(),last?.Stage,last?.Path]);
+ if(destKey===key)return;
+ destKey=key;dest='';clearTimeout(destTimer);const seq=++revision;
+ if(mode!=='receive'){showPath('');return}
+ if(last?.Mode==='receive'&&(busy||last.Stage==='驗證完成'||last.Stage==='已暫停')){
+  showPath('本次收件位置\n'+last.Path,true);return
+ }
+ if(!preview){showPath(direct()?'保留來源的目錄結構，不再加一層 Nagi 資料夾。請用空資料夾或這批檔案的原收件目錄。':'每批資料分開存放，原有批次可續傳。預覽後會顯示完整路徑。');return}
+ showPath('正在檢查收件位置…');
+ destTimer=setTimeout(async()=>{
+  try{
+   const res=await call('destination',{ID:preview,Dir:$('dir').value,Direct:direct()});
+   if(seq!==revision)return;
+   dest=res.path;showPath('確認後將存入\n'+dest,true)
+  }catch(e){if(seq===revision)showPath(e.message,false,true)}
+  if(seq===revision)syncStart()
+ },160)
+}
+$('saveMode').onchange=()=>syncStart();
 function syncStart(){
+ refreshDestination();
  methodUI();
- $('start').disabled=picking||starting||(mode==='receive'?!preview:mode==='send'&&!$('ip').value);
+ $('start').disabled=picking||starting||(mode==='receive'?(!preview||!dest):mode==='send'&&!$('ip').value);
 }
 function invalidate(){reviewed=null;preview='';syncStart()}
 $('remote').oninput=$('code').oninput=invalidate;
 function error(e){$('problem').textContent=e.message}
-function place(){$('file').hidden=mode!=='send';$('location').textContent=mode==='receive'?'檔案會存入獨立的批次子資料夾。':''}
+function place(){$('file').hidden=mode!=='send';syncStart()}
 let searching=false, nextSearch, misses=0;
 function scheduleSearch(){
  clearTimeout(nextSearch);
@@ -323,11 +374,16 @@ function choose(m){if(busy||picking)return;$('pickStatus').textContent='';if($('
  $('start').textContent={send:'開始分享',receive:'接收或續傳',verify:'完整驗證'}[m];
  place();$('problem').textContent='';syncStart()}
 function eta(sec){if(!isFinite(sec)||sec<=0)return '—';return sec>=3600?Math.floor(sec/3600)+' 時 '+Math.floor(sec%3600/60)+' 分':sec>=60?Math.floor(sec/60)+' 分 '+Math.floor(sec%60)+' 秒':Math.ceil(sec)+' 秒'}
+let filePage=0;
+function changePage(n){if(!last)return;filePage+=n;lastList='';paint(last);$('files').scrollTop=0}
+$('prevFiles').onclick=()=>changePage(-1);
+$('nextFiles').onclick=()=>changePage(1);
 function paint(s){
+ if(s.Busy&&!busy)filePage=0;
  if(s.Busy&&!busy){
   const active=s.Mode==='test'?'receive':s.Mode;
   $('how').value=s.Visual?'visual':'manual';
-  if(mode!==active){choose(active);$('dir').value=s.Path;place()}
+  if(active==='receive')$('saveMode').value=s.Direct?'direct':'batch';if(mode!==active){choose(active);$('dir').value=s.Path;place()}
  }
  renderDialog(s.Compare);
  $('how').disabled=s.Busy;
@@ -359,7 +415,8 @@ function paint(s){
  }
  if(s.Mode==='test'&&busy&&s.Visual)$('pause').textContent='取消配對';
  $('stage').textContent=s.Stage;$('stage').className=s.Stage==='需要處理'?'badge warn':busy?'badge live':'badge';
- if(s.Mode==='receive'&&s.Stage==='驗證完成')dirs.verify=s.Path; if(s.Note)$('msg').textContent=s.Note;
+ if(s.Mode==='receive'&&s.Stage==='驗證完成')dirs.verify=s.Path;
+ if(s.Note)$('msg').textContent=s.Note;else if(s.Busy)$('msg').textContent='正在準備工作…';
  $('where').textContent=s.Path;$('open').disabled=!s.Path;$('clock').textContent=new Date().toLocaleTimeString();
  let full=sum(s.Sizes.map(x=>x.Size)),checked=s.Labels.filter(l=>l==='SHA-256 通過'||l==='接收端已驗證').length;
  let v=s.Stage==='完整驗證'||s.Mode==='verify',re=s.Stage==='檢查續傳點',shown=s.Mode==='verify'?s.Checked:s.Done,done=sum(shown);
@@ -375,16 +432,22 @@ function paint(s){
  let idx=s.Labels.indexOf('驗證中');$('eta').textContent=busy&&!re&&speed>0&&s.Labels.filter(x=>x==='驗證中').length<2?eta((v&&idx>=0?s.Sizes[idx].Size-s.Checked[idx]:full-done)/speed):'—';
  $('free').textContent=s.Free>=0?'可用 '+(s.Free/2**30).toFixed(1)+' GiB':'SHA-256';
  if(!s.Busy&&lastList===s.Stage+s.ID+s.Path+s.Note)return;lastList=s.Busy?'':s.Stage+s.ID+s.Path+s.Note;
- $('files').innerHTML=s.Sizes.map((f,i)=>{let verify=s.Labels[i]==='驗證中',b=verify?s.Checked[i]:shown[i],pct=((f.Size?100*b/f.Size:s.Labels[i]?100:0)).toFixed(2);
+ const pages=Math.ceil(s.Sizes.length/50);
+ filePage=Math.max(0,Math.min(filePage,pages-1));
+ $('pageFiles').hidden=pages<=1;
+ $('prevFiles').disabled=!filePage;$('nextFiles').disabled=filePage>=pages-1;
+ $('filePage').textContent=(filePage+1)+' / '+pages+' · '+s.Sizes.length+' 個檔案';
+ const offset=filePage*50;
+ $('files').innerHTML=s.Sizes.slice(offset,offset+50).map((f,k)=>{const i=k+offset;let verify=s.Labels[i]==='驗證中',b=verify?s.Checked[i]:shown[i],pct=((f.Size?100*b/f.Size:s.Labels[i]?100:0)).toFixed(2);
  return '<div class="file"><div class="spread"><b>'+f.Name.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')+'</b><small>'+ (s.Labels[i]||'待處理')+'　'+pct+'%</small></div><div class="track"><i style="width:'+pct+'%;background:'+(verify?'#c47d18':s.Checked[i]===f.Size?'#078572':'#386cb1')+'"></i></div><small>'+(verify?'已讀回 ':'')+GB(b)+' / '+GB(f.Size)+'</small></div>'}).join('')
 }
 let pollId=0,polling=false;
 async function poll(){if(closed)return;const seq=++pollId;try{const state=await call('state');if(seq===pollId)paint(state)}catch(e){if(seq!==pollId)return;renderDialog(null);$('pair').hidden=true;$('stage').textContent='面板已離線';$('msg').textContent='請確認程式仍在執行。若已關閉，請重新啟動並選原資料夾。'}}
-async function begin(m){if(starting||busy)return;if(m==='test'){invalidate();reviewed={ip:$('remote').value,code:$('code').value}}starting=true;pollId++;samples=[];$('problem').textContent='';
+async function begin(m){if(starting||busy||picking||(m==='receive'&&!dest))return;if(m==='test'){invalidate();reviewed={ip:$('remote').value,code:$('code').value}}starting=true;pollId++;samples=[];$('problem').textContent='';
  $('how').disabled=$('start').disabled=$('test').disabled=true;
  $('stage').textContent='啟動中…';
  if(m==='send'){$('pair').hidden=false;$('credentials').hidden=true;$('pairStatus').textContent='正在啟動分享…'}
- try{await call('start',{Mode:m,Visual:visual(),ID:preview,IP:(m==='send'?$('ip'):$('remote')).value.trim(),Code:$('code').value,Dir:$('dir').value});await poll()}catch(e){$('pair').hidden=true;error(e);$('stage').textContent='需要處理'}finally{starting=false;$('how').disabled=busy;$('test').disabled=false;syncStart();if(!busy)scheduleSearch()}}
+ try{await call('start',{Mode:m,Visual:visual(),Direct:direct(),Destination:dest,ID:preview,IP:(m==='send'?$('ip'):$('remote')).value.trim(),Code:$('code').value,Dir:$('dir').value});await poll()}catch(e){$('pair').hidden=true;error(e);$('stage').textContent='需要處理'}finally{starting=false;$('how').disabled=busy;$('test').disabled=false;syncStart();if(!busy)scheduleSearch()}}
 for(let m of ['send','receive','verify'])$(m).onclick=()=>{if(!starting)choose(m)}
 $('dir').oninput=place;$('start').onclick=()=>begin(mode);$('test').onclick=()=>begin('test');
 $('pause').onclick=()=>call('pause').then(poll).catch(error);
@@ -412,4 +475,33 @@ $('open').onclick=()=>call('open').catch(error);$('quit').onclick=async()=>{try{
 async function init(refresh){let a=await call('init');$('ip').replaceChildren(...a.ips.map(v=>new Option(v.Name+"　"+v.IP,v.IP)));if(!refresh){dirs={send:a.args||'',receive:a.last||a.dir,verify:a.last||a.dir};choose('send');await poll();setInterval(async()=>{if(!starting&&!polling){polling=true;try{await poll()}finally{polling=false}}},850)}if(!a.ips.length)$('ip').add(new Option('請連上網路後重新偵測',''));
  $('retry').hidden=!!a.ips.length; $('problem').textContent='';syncStart()}
 $('retry').onclick=$('refresh').onclick=()=>init(true).catch(error);init(false).catch(error)
+let upTimer,upLatest='',upShown='';
+function upOpen(show){
+ $('updates').hidden=!show;
+ $('upToggle').setAttribute('aria-expanded',show);
+}
+$('upToggle').onclick=()=>{upOpen($('updates').hidden);updatePanel()};
+async function updatePanel(action='',fields={}){
+ clearTimeout(upTimer);
+ try{
+  if(action)await call(action,fields);
+  const u=await call('updateStatus');
+  upLatest=u.Latest;
+  $('version').textContent=u.Version+(u.Installed?' · 已更新':u.Latest?' · 有新版':'');
+  $('upToggle').toggleAttribute('data-ready',!!u.Latest);
+  $('upMode').value=u.Mode;$('upMode').disabled=u.Working||!u.Supported;
+  $('checkNow').disabled=u.Working||!u.Supported||u.Installed;
+  $('install').hidden=!u.Latest||u.Installed;
+  $('install').disabled=u.Working||busy||picking||!!preview;
+  $('install').textContent='安裝 '+u.Latest;
+  $('upStatus').textContent=u.Message;
+  $('backup').textContent=u.Backup?'舊版備份　'+u.Backup:'';
+  if(u.Latest&&u.Latest!==upShown&&!busy&&!picking){upOpen(true);upShown=u.Latest}
+  if(u.Working||u.Latest&&!u.Installed)upTimer=setTimeout(()=>updatePanel(),u.Working?1200:5000)
+ }catch(e){$('upStatus').textContent=e.message;upOpen(true)}
+}
+$('checkNow').onclick=()=>updatePanel('check');
+$('install').onclick=()=>updatePanel('install',{ID:upLatest});
+$('upMode').onchange=()=>updatePanel('updateMode',{Mode:$('upMode').value});
+updatePanel();
 </script></body></html>

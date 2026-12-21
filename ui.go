@@ -21,6 +21,8 @@ import (
 var assets embed.FS
 
 type request struct {
+	Direct                          bool
+	Destination                     string
 	Visual                          bool
 	ID, Action, Mode, IP, Code, Dir string
 }
@@ -49,7 +51,7 @@ func lastFolder(path string) string {
 func (a *App) start(q request) error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if a.state.Busy {
+	if a.state.Busy || a.choosing || a.quitting {
 		return errors.New("已有任務進行中")
 	}
 	paths := strings.Split(q.Dir, "\n")
@@ -95,9 +97,23 @@ func (a *App) start(q request) error {
 	} else if q.Mode != "verify" {
 		return errors.New("未知模式")
 	}
+	if q.Mode == "receive" {
+		if a.state.Stage != "請確認清單" || a.state.ID != q.ID || a.state.Visual != visual || a.state.Address != address {
+			return errors.New("請先確認本次清單")
+		}
+		targetDir, err := destination(dir, q.ID, a.state.Sizes, q.Direct)
+		if err != nil {
+			return err
+		}
+		if targetDir != q.Destination {
+			return errors.New("收件路徑已改變，請重新確認")
+		}
+	}
 	a.pairedID, a.pairedAddress, a.pairedCode = "", "", ""
 	a.state = initial()
 	a.state.Mode = q.Mode
+	a.state.Direct = q.Direct
+	a.state.Destination = q.Destination
 	a.state.Visual = visual
 	if q.Mode == "test" {
 		a.state.Address = address
@@ -113,7 +129,7 @@ func (a *App) start(q request) error {
 		case "send":
 			err = a.share(ctx, dir, q.IP)
 		case "verify":
-			err = a.runReceive(ctx, peer{}, dir, q.Mode, "")
+			err = a.runReceive(ctx, peer{}, dir, q.Mode, "", false)
 		default:
 			if visual && q.Mode == "test" {
 				a.say("連線中", "正在向傳送端發出配對請求。")
@@ -125,7 +141,7 @@ func (a *App) start(q request) error {
 			}
 			p := peer{client(code), "https://" + net.JoinHostPort(q.IP, target), code[16:]}
 			defer p.cli.CloseIdleConnections()
-			err = a.runReceive(ctx, p, dir, q.Mode, q.ID)
+			err = a.runReceive(ctx, p, dir, q.Mode, q.ID, q.Direct)
 		}
 		paused := ctx.Err() != nil
 		cancel()
@@ -157,7 +173,10 @@ func main() {
 	home, _ := os.UserHomeDir()
 	dir := filepath.Join(home, "Downloads")
 	a := &App{state: initial()}
-	picker := make(chan struct{}, 1)
+	updates := newUpdater()
+	if updates.view.Supported && updates.view.Mode != "manual" {
+		_ = updates.begin(a, "startup", "")
+	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.Host != addr {
@@ -166,6 +185,8 @@ func main() {
 		}
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Frame-Options", "DENY")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Cross-Origin-Resource-Policy", "same-origin")
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'")
 		if r.Method == "GET" && strings.HasPrefix(r.URL.Path, "/fonts/") && strings.HasSuffix(r.URL.Path, ".woff2") {
@@ -182,7 +203,12 @@ func main() {
 			return
 		}
 		var q request
-		if json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&q) != nil {
+		data, readErr := io.ReadAll(http.MaxBytesReader(w, r.Body, 1<<20))
+		if readErr != nil {
+			http.Error(w, "Too large", 413)
+			return
+		}
+		if json.Unmarshal(data, &q) != nil {
 			http.Error(w, "Bad JSON", 400)
 			return
 		}
@@ -201,6 +227,28 @@ func main() {
 				write(list)
 			}
 			return
+		case "updateStatus":
+			write(updates.snapshot())
+			return
+		case "updateMode":
+			err = updates.preference(q.Mode)
+		case "check", "install":
+			err = updates.begin(a, q.Action, q.ID)
+		case "destination":
+			a.mu.Lock()
+			if q.ID == "" || q.ID != a.state.ID || a.state.Stage != "請確認清單" {
+				a.mu.Unlock()
+				err = errors.New("請重新預覽")
+				break
+			}
+			files := a.state.Sizes
+			a.mu.Unlock()
+			var path string
+			path, err = destination(q.Dir, q.ID, files, q.Direct)
+			if err == nil {
+				write(map[string]string{"path": path})
+				return
+			}
 		case "state":
 			a.update(func(s *State) { write(s) })
 			return
@@ -215,13 +263,15 @@ func main() {
 				}
 			})
 		case "pick", "file":
-			select {
-			case picker <- struct{}{}:
-				defer func() { <-picker }()
-			default:
-				write(map[string]string{"error": "選擇視窗已開啟，請用 Alt + Tab 切換至 Nagi。"})
-				return
+			a.mu.Lock()
+			if a.choosing || a.state.Busy || a.quitting {
+				a.mu.Unlock()
+				err = errors.New("選擇器或傳輸作業正在執行")
+				break
 			}
+			a.choosing = true
+			a.mu.Unlock()
+			defer a.update(func(s *State) { a.choosing = false })
 			if e := http.NewResponseController(w).SetWriteDeadline(time.Time{}); e != nil {
 				write(map[string]string{"error": e.Error()})
 				return
@@ -245,10 +295,15 @@ func main() {
 				}
 			})
 		case "quit":
+			if u := updates.snapshot(); u.Working && u.Latest != "" {
+				err = errors.New("更新檢查中，請稍後再結束")
+				break
+			}
 			a.update(func(s *State) {
 				if s.Busy {
 					err = errors.New("請先暫停任務")
 				} else {
+					a.quitting = true
 					go func() { time.Sleep(time.Second); os.Exit(0) }()
 				}
 			})
@@ -262,7 +317,7 @@ func main() {
 		write(map[string]bool{"ok": true})
 	})
 	url := base + "/#" + key
-	fmt.Println("Nagi 1.3.1 | Keep this window open.\nIf the browser does not open, paste this private URL into your browser:\n" + url)
+	fmt.Println("Nagi " + version + " | Keep this window open.\nIf the browser does not open, paste this private URL into your browser:\n" + url)
 	show(url)
-	log.Fatal((&http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second, WriteTimeout: 30 * time.Second}).Serve(ln))
+	log.Fatal((&http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 12 * time.Second, MaxHeaderBytes: 16384, IdleTimeout: 45 * time.Second, WriteTimeout: 30 * time.Second}).Serve(ln))
 }

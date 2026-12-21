@@ -24,9 +24,9 @@ func validate(list []item) error {
 		return errors.New("請選擇包含 1 至 10,000 個檔案的來源")
 	}
 	seen := map[string]bool{}
-	var total int64
+
 	for _, f := range list {
-		if !utf8.ValidString(f.Name) || !fs.ValidPath(f.Name) || len(f.Name) > 2048 || strings.ContainsAny(f.Name, "\\:*?\"<>|~") || strings.Contains(strings.ToLower(f.Name), ".nagisend") {
+		if strings.Count(f.Name, "/") > 64 || !utf8.ValidString(f.Name) || !fs.ValidPath(f.Name) || len(f.Name) > 2048 || strings.ContainsAny(f.Name, "\\:*?\"<>|~") || strings.Contains(strings.ToLower(f.Name), ".nagisend") {
 			return fmt.Errorf("不支援的路徑 %q", f.Name)
 		}
 		if _, e := filepath.Localize(f.Name); e != nil {
@@ -41,7 +41,7 @@ func validate(list []item) error {
 				return fmt.Errorf("無效檔名 %q", s)
 			}
 			for _, r := range s {
-				if r < 32 || r >= 0x202a && r <= 0x202e {
+				if r < 32 || r >= 0x202a && r <= 0x202e || r >= 0x2066 && r <= 0x2069 {
 					return errors.New("檔名含控制字元")
 				}
 			}
@@ -55,7 +55,7 @@ func validate(list []item) error {
 		if b, e := hex.DecodeString(f.Hash); e != nil || len(b) != 32 || f.Size < 0 || f.Size > 500<<30 {
 			return errors.New("清單格式錯誤或單檔超過 500 GiB")
 		}
-		total += f.Size
+
 	}
 	return nil
 }
@@ -128,6 +128,11 @@ func (a *App) scan(ctx context.Context, src string) (string, []item, error) {
 		if e != nil {
 			return "", nil, e
 		}
+		before, err := fp.Stat()
+		if err != nil || !before.Mode().IsRegular() || before.Size() != f.Size {
+			fp.Close()
+			return "", nil, errors.New("來源檔案已改變，請重新分享")
+		}
 		h := sha256.New()
 		var n int64
 		for n < f.Size {
@@ -144,7 +149,12 @@ func (a *App) scan(ctx context.Context, src string) (string, []item, error) {
 			n += int64(k)
 			a.progress(i, n, "計算中")
 		}
+		after, err := fp.Stat()
 		fp.Close()
+		current, ce := inspect(filepath.Join(dir, f.Name), f)
+		if err != nil || ce != nil || !os.SameFile(before, current) || !before.ModTime().Equal(after.ModTime()) || !before.ModTime().Equal(current.ModTime()) {
+			return "", nil, errors.New("來源在讀取時改變，請先停止寫入並重新分享")
+		}
 		list[i].Hash = hex.EncodeToString(h.Sum(nil))
 		a.progress(i, n, "已建立摘要")
 	}
@@ -201,11 +211,18 @@ func safeDir(dir string, create bool) error {
 	}
 	return nil
 }
-func (a *App) runReceive(ctx context.Context, p peer, dir, mode, expected string) error {
+func (a *App) runReceive(ctx context.Context, p peer, dir, mode, expected string, direct bool) error {
 	var list []item
 	var id string
 	var e error
 	if mode == "verify" {
+		if err := safeDir(dir, false); err != nil {
+			return err
+		}
+		st, se := os.Lstat(filepath.Join(dir, record))
+		if se != nil || linked(st) || !st.Mode().IsRegular() {
+			return errors.New("請選擇有原始清單的收件目錄")
+		}
 		fp, err := os.Open(filepath.Join(dir, record))
 		if err != nil {
 			return errors.New("請選取含 .nagisend.json 的 Nagi 收件目錄")
@@ -228,33 +245,24 @@ func (a *App) runReceive(ctx context.Context, p peer, dir, mode, expected string
 		if id != expected {
 			return errors.New("請重新預覽檔案清單")
 		}
-		lastFolder(dir)
-		old := filepath.Join(dir, "NagiSend-"+id[:20])
-		dir = filepath.Join(dir, "Nagi-"+id[:20])
-		if _, err := os.Lstat(old); err == nil {
-			dir = old
+		base := dir
+		dir, e = destination(base, id, list, direct)
+		if e != nil {
+			return e
 		}
-		a.update(func(s *State) { s.Path = dir })
+		if dir != a.state.Destination {
+			return errors.New("目的地已變更，請再次預覽")
+		}
 		if e = safeDir(dir, true); e != nil {
 			return e
 		}
-		b, _ := json.Marshal(list)
-		path := filepath.Join(dir, record)
-		fp, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0600)
-		if err == nil {
-			_, err = fp.Write(b)
-			ce := fp.Close()
-			if err != nil {
-				return err
-			}
-			if ce != nil {
-				return ce
-			}
-		} else if st, se := os.Lstat(path); se != nil || linked(st) || !st.Mode().IsRegular() || st.Size() != int64(len(b)) {
-			return err
-		} else if old, se := os.ReadFile(path); se != nil || string(old) != string(b) {
-			return errors.New("收件目錄清單不同，請另選位置")
+		if e = storeManifest(dir, list); e != nil {
+			return e
 		}
+		if !direct {
+			lastFolder(base)
+		}
+		a.update(func(s *State) { s.Path = dir })
 	}
 	return a.receive(ctx, p, dir, mode == "receive")
 }

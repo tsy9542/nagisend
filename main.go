@@ -41,6 +41,8 @@ type item struct {
 }
 
 type State struct {
+	Destination       string
+	Direct            bool
 	Compare           *comparison
 	PairNote, Address string
 	Visual            bool
@@ -54,6 +56,7 @@ type State struct {
 	Free                              int64
 }
 type App struct {
+	choosing, quitting                  bool
 	pairedCode, pairedAddress, pairedID string
 
 	mu     sync.Mutex
@@ -199,11 +202,13 @@ func (a *App) share(ctx context.Context, dir, ip string) error {
 		pool <- make([]byte, chunk)
 	}
 	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
 		if visual && r.URL.Path == "/pair" {
 			gate.serve(ctx, a, w, r, code[16:])
 			return
 		}
-		if r.Method != "GET" || subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+code[16:])) != 1 {
+		if r.Method != "GET" || r.ContentLength != 0 || subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+code[16:])) != 1 {
 			http.Error(w, "Denied", 403)
 			return
 		}
@@ -277,6 +282,10 @@ func (a *App) share(ctx context.Context, dir, ip string) error {
 			return
 		}
 		a.say("傳送中", "以接收端驗證結果為準。請勿移動或修改原檔。")
+		if after, se := file.Stat(); se != nil || after.Size() != f.Size || !after.ModTime().Equal(stamps[idx].ModTime()) {
+			http.Error(w, "Source changed", 409)
+			return
+		}
 		w.Header().Set("X-SHA256", fmt.Sprintf("%x", sha256.Sum256(b)))
 		w.Header().Set("Content-Length", strconv.Itoa(len(b)))
 		w.Header().Set("Content-Type", "application/octet-stream")

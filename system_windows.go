@@ -50,3 +50,8 @@ func folder(dir string) { exec.Command("explorer.exe", dir).Start() }
 func linked(st os.FileInfo) bool {
 	return st.Sys().(*syscall.Win32FileAttributeData).FileAttributes&syscall.FILE_ATTRIBUTE_REPARSE_POINT != 0
 }
+
+func singleLink(f *os.File) bool {
+	var info syscall.ByHandleFileInformation
+	return syscall.GetFileInformationByHandle(syscall.Handle(f.Fd()), &info) == nil && info.NumberOfLinks == 1
+}

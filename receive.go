@@ -118,7 +118,7 @@ func (a *App) transfer(ctx context.Context, p peer, i int, path string, buf []by
 	var hashes []byte
 	if fresh {
 		if st, e := os.Lstat(journal); e == nil {
-			if !st.Mode().IsRegular() || st.Size() != int64(len(header)) {
+			if linked(st) || !st.Mode().IsRegular() || st.Size() != int64(len(header)) {
 				return errors.New("發現其他紀錄檔，請先備份並移走 " + journal)
 			}
 			if data, err := os.ReadFile(journal); err != nil || string(data) != string(header) {
@@ -142,11 +142,11 @@ func (a *App) transfer(ctx context.Context, p peer, i int, path string, buf []by
 		}
 	} else {
 		st, e := os.Lstat(tmp)
-		if e != nil || !st.Mode().IsRegular() || st.Size() > f.Size {
+		if e != nil || linked(st) || !st.Mode().IsRegular() || st.Size() > f.Size {
 			return errors.New("暫存檔異常，請將暫存檔及紀錄移至備份資料夾再試")
 		}
 		st, e = os.Lstat(journal)
-		if e != nil || !st.Mode().IsRegular() || st.Size() > 1<<20 {
+		if e != nil || linked(st) || !st.Mode().IsRegular() || st.Size() > 1<<20 {
 			return errors.New("缺少有效續傳紀錄。請將 .nagisend.part 及同名 .sha256 檔移至備份資料夾")
 		}
 		data, e := os.ReadFile(journal)
@@ -169,6 +169,12 @@ func (a *App) transfer(ctx context.Context, p peer, i int, path string, buf []by
 		return err
 	}
 	defer j.Close()
+	if err = checkPartial(out); err != nil {
+		return err
+	}
+	if err = checkPartial(j); err != nil {
+		return err
+	}
 	var off int64
 	pos := int64(len(header))
 	a.say("檢查續傳點", "正在讀回 "+f.Name+" 既有區塊。")
@@ -229,6 +235,9 @@ func (a *App) transfer(ctx context.Context, p peer, i int, path string, buf []by
 	j.Close()
 	if err = a.verify(ctx, i, tmp); err != nil {
 		return err
+	}
+	if ctx.Err() != nil {
+		return ctx.Err()
 	}
 	if err = publish(tmp, path); err != nil {
 		return err
