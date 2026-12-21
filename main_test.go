@@ -43,7 +43,11 @@ func TestTransfer(t *testing.T) {
 		t.Fatal("no server")
 	}
 	defer func() { cancel(); <-done }()
-	p := peer{client(code), "https://127.0.0.1:" + port, code[16:]}
+	code, targetPort, parseErr := parsePairing(code)
+	if parseErr != nil {
+		t.Fatal(parseErr)
+	}
+	p := peer{client(code), "https://127.0.0.1:" + targetPort, code[16:]}
 	defer p.cli.CloseIdleConnections()
 	if e := p.hello(ctx); e != nil {
 		t.Fatal(e)

@@ -10,13 +10,13 @@ Nagi sends files directly between two PCs on a trusted LAN. The Go binary serves
 
 1. Unzip the same release on both PCs. Launch Nagi.exe and keep the console open. Its private local URL can reopen the panel.
 2. On the sender (傳送), select files from one folder with 選擇檔案 or choose a folder with 選擇資料夾. You can also drop items from one directory onto Nagi.exe in Explorer. Review hidden files before sharing. Choose your LAN adapter and press 開始分享. Reading the source once creates the SHA-256 manifest.
-3. On the receiver (接收), choose the destination parent. Select the sender's IP from discovery or enter it manually. Verify the IP and enter the eight groups of four characters from the sender. Select 預覽清單 to preview, then 接收或續傳 to accept.
+3. On the receiver (接收), choose the destination parent. Select the sender's IP from discovery or enter it manually. Verify the IP and enter all eight or nine groups of four characters from the sender. Select 預覽清單 to preview, then 接收或續傳 to accept.
 4. Wait for 驗證完成. Each file is read back and checked before publication. Stop sharing with 停止分享. Closing the browser alone does not stop the process.
 5. To resume, select the same sources and destination parent, pair again and preview. Keep the .nagisend.part and .sha256 files. For offline verification (只驗證) select the Nagi-… directory containing .nagisend.json.
 
 ## Protocol and limits
 
-Private IPv4, UDP 49277 discovery and TCP 49276 data. Broadcasts advertise availability only. Discovery does not establish identity. Share the pairing code privately. It pins the ephemeral TLS 1.3 certificate and carries a bearer secret. Anyone with it can read the share until stopped. Use trusted local directories and keep backups. Received files are not scanned for malware. An offline manifest can itself be changed.
+Private IPv4, repeated UDP 49277 discovery while waiting, and TCP 49276 data with automatic fallback to an OS-assigned port. Update both PCs to 1.2.1. A ninth group carries the fallback port in hex without changing the original credential. Copy pairing information (複製配對資訊) on the sender and paste it into the receiver’s code field via a trusted private channel, or enter it manually. Clipboard content does not automatically travel between computers through Nagi. Avoid shared clipboard history. Stop unused shares, including older windows. Broadcasts advertise availability only. Discovery does not establish identity. Share the pairing code privately. It pins the ephemeral TLS 1.3 certificate and carries a bearer secret. Anyone with it can read the share until stopped. Use trusted local directories and keep backups. Received files are not scanned for malware. An offline manifest can itself be changed.
 
 Three workers handle separate files. Each commits 16 MiB blocks sequentially and checks saved blocks on resume. Existing final files are never replaced. Up to 10,000 files, 500 GiB each and 8 MiB of manifest. Excludes links, reparse points, empty directories, names containing a tilde or .nagisend, permissions, streams and timestamps. Hotspot isolation may block direct connections. Use a trusted router if needed.
 

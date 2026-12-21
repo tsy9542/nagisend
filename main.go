@@ -133,6 +133,11 @@ func inspect(p string, f item) (os.FileInfo, error) {
 	return st, nil
 }
 func (a *App) share(ctx context.Context, dir, ip string) error {
+	ln, err := listenShare(ip)
+	if err != nil {
+		return err
+	}
+	defer ln.Close()
 	dir, files, err := a.scan(ctx, dir)
 	if err != nil {
 		return err
@@ -158,14 +163,17 @@ func (a *App) share(ctx context.Context, dir, ip string) error {
 	if err != nil {
 		return err
 	}
-	ln, err := net.Listen("tcp4", net.JoinHostPort(ip, port))
-	if err != nil {
-		return err
+	if ctx.Err() != nil {
+		return ctx.Err()
 	}
-	defer ln.Close()
+	n := ln.Addr().(*net.TCPAddr).Port
+	a.update(func(s *State) {
+		s.Code = pairingText(code, n)
+		s.IP = ip
+		s.Stage = "等待連線"
+		s.Note = "在接收端輸入傳送端 IP 與完整配對碼。請保持分享視窗開啟。"
+	})
 	go announce(ctx, ip)
-	a.update(func(s *State) { s.Code = code; s.IP = ip })
-	a.say("等待連線", "將上方 IP 與配對碼輸入接收端。原始檔僅供讀取，請保持此視窗與熱點開啟。")
 	var single sync.RWMutex
 	stopped := false
 	pool := make(chan []byte, 3)

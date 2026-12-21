@@ -116,6 +116,11 @@ header:before{content:"";position:absolute;left:76%;top:50%;transform:translate(
  label,#go,details{margin-top:12px}
  #tip{margin-top:10px}
 }
+#pairStatus,#credentials small{display:block}
+#credentials small{margin-top:7px}
+#copyPair{width:100%;margin-top:10px}
+#problem:not(:empty){padding:12px;background:#ffefed;border-radius:14px}
+#published{letter-spacing:.04em}
 </style>
 <body>
 <svg class="sky" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
@@ -137,7 +142,7 @@ header:before{content:"";position:absolute;left:76%;top:50%;transform:translate(
 <main>
 <header>
  <div class="brand"><div class="logo"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M2 8H22L17 3M22 16H2L7 21"/></svg></div><div><h1>Nagi <em>凪</em></h1><p>Quietly, files move. <span>　靜靜地，讓檔案抵達。</span></p></div></div>
- <small class="badge"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M2 8Q12 0 22 8M5 12Q12 6 19 12M8 16Q12 12 16 16M12 20h.1"/></svg> LAN · 1.2</small>
+ <small class="badge"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M2 8Q12 0 22 8M5 12Q12 6 19 12M8 16Q12 12 16 16M12 20h.1"/></svg> LAN · 1.2.1</small>
 </header>
 <section><article>
 <div class="tabs" role="group" aria-label="操作模式"><button id="send"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M12 16V3M6 9L12 3L18 9M4 14V20H20V14"/></svg>傳送</button><button id="receive"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M12 3V16M6 10L12 16L18 10M4 16V21H20V16"/></svg>接收</button><button id="verify"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M12 2L21 6V11Q20 18 12 22Q4 18 3 11V6ZM8 12L11 15L16 9"/></svg>只驗證</button></div>
@@ -147,8 +152,16 @@ header:before{content:"";position:absolute;left:76%;top:50%;transform:translate(
 <div class="row"><button id="file"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M5 3H14L20 9V21H5ZM14 3V9H20M9 13H16M9 17H14"/></svg>選擇檔案</button><button id="pick"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M2 7Q2 4 5 4H10L13 7H20Q22 7 22 9V17Q22 20 19 20H5Q2 20 2 17ZM3 10H21"/></svg>選擇資料夾</button></div>
 <div class="hint" id="location"></div>
 <div id="from"><label for="ip">傳送端 Wi-Fi IPv4</label><select id="ip"></select><button id="retry" hidden>重新偵測</button>
-<div id="pair" class="pair" hidden><small>傳送端 IP　·　請輸入接收端</small><b id="host"></b><small>本次配對碼　·　僅供自己的接收端使用</small><b id="published"></b></div></div>
-<div id="to" hidden><div id="near"></div><button id="discover">搜尋附近的傳送端</button><label for="remote">傳送端顯示的 IP</label><input placeholder="例如 172.20.10.2" id="remote" autocomplete="off"><label for="code">配對碼　·　8 組，每組 4 碼</label><input id="code" spellcheck="false" placeholder="可省略空格，不分大小寫" autocomplete="off"></div>
+<div id="pair" class="pair" hidden>
+<strong id="pairStatus" role="status"></strong>
+<div id="credentials" hidden>
+<small>傳送端 IP</small><b id="host"></b>
+<small>本次配對碼</small><b id="published"></b>
+<button id="copyPair">複製配對資訊</button>
+<small id="copyNote" role="status"></small>
+<small>取得配對資訊的人可讀取分享內容。只傳給自己，完成後請停止分享。</small>
+</div></div></div>
+<div id="to" hidden><div id="near"></div><button id="discover">重新搜尋傳送端</button><label for="remote">傳送端顯示的 IP</label><input placeholder="例如 172.20.10.2" id="remote" autocomplete="off"><label for="code">配對碼　·　8 或 9 組，每組 4 碼</label><input id="code" spellcheck="false" placeholder="可直接貼上整份配對資訊" autocomplete="off"></div>
 <div class="row" id="go"><button id="test" hidden>預覽清單</button><button class="primary" id="start">啟動</button><button id="pause" hidden>暫停</button></div>
 <p class="hint" role="alert" id="problem"></p>
 <details><summary>手機熱點連不上？</summary>確認兩台都連到同一支手機，IP 為傳送端 Wi-Fi 介面。按「重新偵測」可更新 IP。若 Windows 阻擋，請在可信任網路僅允許本程式通訊，勿關閉防火牆。若熱點禁止裝置互連，請改連家用路由器。<br><button id="refresh">重新偵測</button></details>
@@ -186,7 +199,14 @@ header:before{content:"";position:absolute;left:76%;top:50%;transform:translate(
 <script>
 const $=s=>document.getElementById(s),key=location.hash.slice(1),GB=n=>n<1e6?n.toLocaleString()+' B':n<1e9?(n/1e6).toFixed(2)+' MB':(n/1e9).toFixed(3)+' GB',sum=a=>a.reduce((b,c)=>b+c,0);
 let preview='',lastList='',mode='send',dirs={},samples=[],phase='',busy=false,closed=false,last=null,starting=false;
-async function call(Action,more={}){let r=await fetch('/api',{method:'POST',headers:{'X-Session':key},body:JSON.stringify({Action,...more})});if(!r.ok)throw Error('請用黑色視窗中的完整網址開啟工作台。');let d=await r.json();if(d.error)throw Error(d.error);return d}
+async function call(Action,more={}){
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),['file','pick'].includes(Action)?300000:10000);
+ let r;
+ try{r=await fetch('/api',{signal:controller.signal,method:'POST',headers:{'X-Session':key},body:JSON.stringify({Action,...more})})}
+ catch{throw Error('本機程式未回應。請確認黑色視窗仍開啟，並重新整理本頁。')}
+ finally{clearTimeout(timer)}
+ if(!r.ok)throw Error('請用黑色視窗中的完整網址開啟工作台。');let d=await r.json();if(d.error)throw Error(d.error);return d}
 let reviewed=null;
 function syncStart(){
  $('start').disabled=mode==='receive'?!preview:mode==='send'&&!$('ip').value;
@@ -195,15 +215,49 @@ function invalidate(){reviewed=null;preview='';syncStart()}
 $('remote').oninput=$('code').oninput=invalidate;
 function error(e){$('problem').textContent=e.message}
 function place(){$('file').hidden=mode!=='send';$('location').textContent=mode==='receive'?'檔案會存入獨立的批次子資料夾。':''}
-async function discover(){
- if(busy)return;
- $('discover').disabled=true;$('near').textContent='正在聆聽區域網路的分享訊號…';
- try{const list=await call('near');$('near').textContent=list.length?'請核對傳送端 IP':'沒有收到訊號，仍可手動輸入 IP。';
- for(const ip of list){const b=document.createElement('button');b.textContent=ip;b.onclick=()=>{if(!busy){$('remote').value=ip;invalidate();$('code').focus()}};$('near').append(b)}
- }catch(e){error(e)}finally{$('discover').disabled=false}
+let searching=false, nextSearch, misses=0;
+function scheduleSearch(){
+ clearTimeout(nextSearch);
+ if(mode==='receive'&&!busy&&!closed)nextSearch=setTimeout(discover,900);
 }
-$('discover').onclick=discover;
-function choose(m){if(busy)return;if($('dir').value)dirs[mode]=$('dir').value;mode=m;if(m==="receive")discover();for(let v of ['send','receive','verify']){$(v).className=v===m?'on':'';$(v).setAttribute('aria-pressed',v===m)}
+async function discover(){
+ if(busy||starting||searching||closed||mode!=='receive')return;
+ searching=true;
+ $('discover').disabled=true;
+ if(!$('near').childElementCount&&!misses)$('near').textContent='正在搜尋傳送端，也可直接貼上配對資訊。';
+ try{
+  const list=await call('near');
+  if(mode!=='receive'||busy)return;
+  if(!list.length&&++misses<2&&$('near').childElementCount)return;
+  if(list.length)misses=0;
+  const current=Array.from($('near').children,b=>b.textContent);
+  if(list.length&&list.join()===current.join())return;
+  $('near').textContent=list.length?'點選傳送端 IP，並核對配對碼。':'持續搜尋中。若熱點阻擋廣播，請貼上配對資訊或手動輸入 IP。';
+  for(const ip of list){
+   const b=document.createElement('button');b.textContent=ip;
+   b.onclick=()=>{if(!busy&&!starting){$('remote').value=ip;invalidate();$('code').focus()}};
+   $('near').append(b)
+  }
+ }catch(e){$('near').textContent=e.message}
+ finally{searching=false;$('discover').disabled=busy;scheduleSearch()}
+}
+$('discover').onclick=()=>{misses=0;discover()};
+$('copyPair').onclick=async()=>{
+ if(!last?.Code||!last.Busy)return;
+ const data='NAGI '+last.IP+' '+$('published').textContent;
+ try{await navigator.clipboard.writeText(data);$('copyNote').textContent='已複製。請在接收端的配對碼欄貼上，使用後請清除剪貼簿。'}
+ catch{$('copyNote').textContent='瀏覽器無法複製，請手動輸入上方 IP 和配對碼。'}
+};
+for(const id of ['code','remote'])$(id).addEventListener('paste',e=>{
+ const raw=e.clipboardData.getData('text/plain').trim();
+ if(!/^NAGI\s/i.test(raw))return;
+ e.preventDefault();
+ const parts=raw.match(/^NAGI\s+([0-9.]{7,15})\s+([a-z2-7\s]{32,48}(?:[a-f0-9]{4})?)$/i);
+ if(!parts){error(Error('配對資訊格式不完整，請重新複製。'));return}
+ invalidate();$('remote').value=parts[1];$('code').value=parts[2].replace(/\s/g,'');
+ $('problem').textContent='';$('test').focus()
+});
+function choose(m){if(busy)return;if($('dir').value)dirs[mode]=$('dir').value;mode=m;clearTimeout(nextSearch);if(m==='receive')discover();for(let v of ['send','receive','verify']){$(v).className=v===m?'on':'';$(v).setAttribute('aria-pressed',v===m)}
  $('emptyHint').textContent={send:'開始分享後，可在這裡查看各檔案的進度。',receive:'輸入配對碼並預覽清單，即可核對檔名與大小。',verify:'選取收件目錄並開始驗證，即可查看比對結果。'}[m];
  $('dir').placeholder=m==='send'?'選擇檔案、資料夾或貼上路徑':'選擇資料夾或貼上路徑';
  $('dir').value=dirs[m];$('from').hidden=m!=='send';$('to').hidden=$('test').hidden=m!=='receive';
@@ -213,14 +267,25 @@ function choose(m){if(busy)return;if($('dir').value)dirs[mode]=$('dir').value;mo
 function eta(sec){if(!isFinite(sec)||sec<=0)return '—';return sec>=3600?Math.floor(sec/3600)+' 時 '+Math.floor(sec%3600/60)+' 分':sec>=60?Math.floor(sec/60)+' 分 '+Math.floor(sec%60)+' 秒':Math.ceil(sec)+' 秒'}
 function paint(s){
  if(s.Busy&&!busy&&s.Mode!=='test'&&mode!==s.Mode){choose(s.Mode);$('dir').value=s.Path;place()}
+ const wasBusy=busy;
  busy=s.Busy;last=s;
+ if(wasBusy&&!busy)scheduleSearch();
+ if(busy)clearTimeout(nextSearch);
+ $('discover').disabled=busy||searching;
+ if(s.Stage==='需要處理'&&lastList!==s.Stage+s.ID+s.Path+s.Note)error(Error(s.Note));
  if(s.ID&&s.Stage==='請確認清單'&&reviewed&&reviewed.ip===$('remote').value&&reviewed.code===$('code').value)preview=s.ID;
  else if(s.Mode!=='test')preview='';
  syncStart();
  
  for(let v of ['send','receive','verify','dir','ip','code','remote','pick','file','quit','refresh','retry'])$(v).disabled=busy;
  $('start').hidden=busy;$('test').hidden=busy||mode!=='receive';$('pause').hidden=!busy;$('pause').textContent=s.Mode==='send'?'停止分享':'暫停';
- $('pair').hidden=!s.Code;$('host').textContent=s.IP;$('published').textContent=(s.Code.match(/.{1,4}/g)||[]).join(' ');
+ $('pair').hidden=!(busy&&s.Mode==='send');
+ $('credentials').hidden=!s.Code;
+ if(!s.Code)$('copyNote').textContent='';
+ if(s.Code&&$('published').textContent.replaceAll(' ','')!==s.Code)$('published').textContent=s.Code.match(/.{1,4}/g).join(' ');
+ if(!s.Code)$('published').textContent='';
+ $('pairStatus').textContent=s.Code?(s.Code.length===36?'已改用備用連接埠，請輸入全部 9 組。':'可以配對，請輸入全部 8 組。'):'正在準備配對碼，讀取完成後會在此顯示。';
+ $('host').textContent=s.IP;
  $('stage').textContent=s.Stage;$('stage').className=s.Stage==='需要處理'?'badge warn':busy?'badge live':'badge';
  if(s.Mode==='receive'&&s.Stage==='驗證完成')dirs.verify=s.Path; if(s.Note)$('msg').textContent=s.Note;
  $('where').textContent=s.Path;$('open').disabled=!s.Path;$('clock').textContent=new Date().toLocaleTimeString();
@@ -234,21 +299,26 @@ function paint(s){
  let speed=1000*(n-samples[0][1])/(now-samples[0][0]);
  $('rateTitle').textContent=s.Stage==='計算來源摘要'?'讀取速度':v?'驗證速度':re?'續傳檢查':'傳輸速度';
  $('rate').textContent=busy&&speed>0?(speed/1e6).toFixed(1)+' MB/s':'—';
- $('etaTitle').textContent=v?'本檔驗證剩餘':'傳輸剩餘（不含驗證）';
+ $('etaTitle').textContent=s.Stage==='計算來源摘要'?'預估配對等待時間':v?'本檔驗證剩餘':'傳輸剩餘（不含驗證）';
  let idx=s.Labels.indexOf('驗證中');$('eta').textContent=busy&&!re&&speed>0&&s.Labels.filter(x=>x==='驗證中').length<2?eta((v&&idx>=0?s.Sizes[idx].Size-s.Checked[idx]:full-done)/speed):'—';
  $('free').textContent=s.Free>=0?'可用 '+(s.Free/2**30).toFixed(1)+' GiB':'SHA-256';
  if(!s.Busy&&lastList===s.Stage+s.ID+s.Path+s.Note)return;lastList=s.Busy?'':s.Stage+s.ID+s.Path+s.Note;
  $('files').innerHTML=s.Sizes.map((f,i)=>{let verify=s.Labels[i]==='驗證中',b=verify?s.Checked[i]:shown[i],pct=((f.Size?100*b/f.Size:s.Labels[i]?100:0)).toFixed(2);
  return '<div class="file"><div class="spread"><b>'+f.Name.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')+'</b><small>'+ (s.Labels[i]||'待處理')+'　'+pct+'%</small></div><div class="track"><i style="width:'+pct+'%;background:'+(verify?'#c47d18':s.Checked[i]===f.Size?'#078572':'#386cb1')+'"></i></div><small>'+(verify?'已讀回 ':'')+GB(b)+' / '+GB(f.Size)+'</small></div>'}).join('')
 }
-async function poll(){if(closed)return;try{paint(await call('state'))}catch(e){$('stage').textContent='面板已離線';$('msg').textContent='請確認程式仍在執行。若已關閉，請重新啟動並選原資料夾。'}}
-async function begin(m){if(starting||busy)return;if(m==='test'){invalidate();reviewed={ip:$('remote').value,code:$('code').value}}starting=true;samples=[];$('problem').textContent='';try{await call('start',{Mode:m,ID:preview,IP:(m==='send'?$('ip'):$('remote')).value.trim(),Code:$('code').value,Dir:$('dir').value});await poll()}catch(e){error(e)}finally{starting=false}}
-for(let m of ['send','receive','verify'])$(m).onclick=()=>choose(m)
+let pollId=0,polling=false;
+async function poll(){if(closed)return;const seq=++pollId;try{const state=await call('state');if(seq===pollId)paint(state)}catch(e){if(seq!==pollId)return;$('pair').hidden=true;$('stage').textContent='面板已離線';$('msg').textContent='請確認程式仍在執行。若已關閉，請重新啟動並選原資料夾。'}}
+async function begin(m){if(starting||busy)return;if(m==='test'){invalidate();reviewed={ip:$('remote').value,code:$('code').value}}starting=true;pollId++;samples=[];$('problem').textContent='';
+ $('start').disabled=$('test').disabled=true;
+ $('stage').textContent='啟動中…';
+ if(m==='send'){$('pair').hidden=false;$('credentials').hidden=true;$('pairStatus').textContent='正在啟動分享…'}
+ try{await call('start',{Mode:m,ID:preview,IP:(m==='send'?$('ip'):$('remote')).value.trim(),Code:$('code').value,Dir:$('dir').value});await poll()}catch(e){$('pair').hidden=true;error(e);$('stage').textContent='需要處理'}finally{starting=false;$('test').disabled=false;syncStart();if(!busy)scheduleSearch()}}
+for(let m of ['send','receive','verify'])$(m).onclick=()=>{if(!starting)choose(m)}
 $('dir').oninput=place;$('start').onclick=()=>begin(mode);$('test').onclick=()=>begin('test');
 $('pause').onclick=()=>call('pause').then(poll).catch(error);
 for(let name of ['pick','file'])$(name).onclick=async()=>{try{let r=await call(name);if(r.path){$('dir').value=r.path;place()}}catch(e){error(e)}}
 $('open').onclick=()=>call('open').catch(error);$('quit').onclick=async()=>{try{await call('quit');closed=true;document.querySelector('main').textContent='程式已結束，可以關閉此分頁。'}catch(e){error(e)}}
-async function init(refresh){let a=await call('init');$('ip').replaceChildren(...a.ips.map(v=>new Option(v.Name+"　"+v.IP,v.IP)));if(!refresh){dirs={send:a.args||'',receive:a.last||a.dir,verify:a.last||a.dir};choose('send');await poll();setInterval(poll,850)}if(!a.ips.length)$('ip').add(new Option('請連上網路後重新偵測',''));
+async function init(refresh){let a=await call('init');$('ip').replaceChildren(...a.ips.map(v=>new Option(v.Name+"　"+v.IP,v.IP)));if(!refresh){dirs={send:a.args||'',receive:a.last||a.dir,verify:a.last||a.dir};choose('send');await poll();setInterval(async()=>{if(!starting&&!polling){polling=true;try{await poll()}finally{polling=false}}},850)}if(!a.ips.length)$('ip').add(new Option('請連上網路後重新偵測',''));
  $('retry').hidden=!!a.ips.length; $('problem').textContent='';syncStart()}
 $('retry').onclick=$('refresh').onclick=()=>init(true).catch(error);init(false).catch(error)
 </script></body></html>

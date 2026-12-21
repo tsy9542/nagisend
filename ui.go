@@ -3,7 +3,7 @@ package main
 import (
 	"context"
 	"embed"
-	"encoding/base32"
+
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -65,10 +65,12 @@ func (a *App) start(q request) error {
 	if q.Mode != "verify" && !validIP(q.IP) {
 		return errors.New("請輸入傳送端 Wi-Fi 的私人 IPv4 位址，例如 172.20.10.2")
 	}
-	code := strings.ToUpper(strings.NewReplacer("-", "", " ", "", "\n", "", "\r", "").Replace(q.Code))
+	var code, target string
 	if q.Mode == "receive" || q.Mode == "test" {
-		if _, e := base32.StdEncoding.DecodeString(code); len(code) != 32 || e != nil || strings.Contains(code, "=") {
-			return errors.New("請核對傳送端顯示的 8 組配對碼（每組 4 字元）")
+		var err error
+		code, target, err = parsePairing(q.Code)
+		if err != nil {
+			return err
 		}
 	} else if q.Mode != "send" && q.Mode != "verify" {
 		return errors.New("未知模式")
@@ -88,7 +90,7 @@ func (a *App) start(q request) error {
 		case "verify":
 			err = a.runReceive(ctx, peer{}, dir, q.Mode, "")
 		default:
-			p := peer{client(code), "https://" + net.JoinHostPort(q.IP, port), code[16:]}
+			p := peer{client(code), "https://" + net.JoinHostPort(q.IP, target), code[16:]}
 			defer p.cli.CloseIdleConnections()
 			err = a.runReceive(ctx, p, dir, q.Mode, q.ID)
 		}
@@ -155,7 +157,12 @@ func main() {
 			write(map[string]any{"args": strings.Join(os.Args[1:], "\n"), "ips": addresses(), "dir": dir, "last": lastFolder("")})
 			return
 		case "near":
-			write(nearby())
+			list, e := nearby()
+			if e != nil {
+				write(map[string]string{"error": e.Error()})
+			} else {
+				write(list)
+			}
 			return
 		case "state":
 			a.update(func(s *State) { write(s) })
@@ -205,7 +212,7 @@ func main() {
 		write(map[string]bool{"ok": true})
 	})
 	url := base + "/#" + key
-	fmt.Println("Nagi 1.2 | Keep this window open.\nIf the browser does not open, paste this private URL into your browser:\n" + url)
+	fmt.Println("Nagi 1.2.1 | Keep this window open.\nIf the browser does not open, paste this private URL into your browser:\n" + url)
 	show(url)
 	log.Fatal((&http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second, WriteTimeout: 30 * time.Second}).Serve(ln))
 }
