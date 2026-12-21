@@ -6,6 +6,8 @@
 
 The offline UI embeds [GenSen Rounded](https://github.com/ButTaiwan/gensen-font) subsets under the [SIL OFL 1.1](fonts/OFL.txt). The 凪 mark and additional characters in file names use system fallback fonts.
 
+Version 1.3.1 uses the native Windows IFileOpenDialog for multi-file and folder selection. Use Alt + Tab to find an obscured dialog, or paste absolute paths directly.
+
 Nagi sends files directly between two PCs on a trusted LAN. The Go binary serves a local browser interface in Traditional Chinese. No cloud account or external storage is needed.
 
 1. Unzip the same release on both PCs. Launch Nagi.exe and keep the console open. Its private local URL can reopen the panel.

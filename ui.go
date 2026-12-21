@@ -157,6 +157,7 @@ func main() {
 	home, _ := os.UserHomeDir()
 	dir := filepath.Join(home, "Downloads")
 	a := &App{state: initial()}
+	picker := make(chan struct{}, 1)
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.Host != addr {
@@ -214,6 +215,17 @@ func main() {
 				}
 			})
 		case "pick", "file":
+			select {
+			case picker <- struct{}{}:
+				defer func() { <-picker }()
+			default:
+				write(map[string]string{"error": "選擇視窗已開啟，請用 Alt + Tab 切換至 Nagi。"})
+				return
+			}
+			if e := http.NewResponseController(w).SetWriteDeadline(time.Time{}); e != nil {
+				write(map[string]string{"error": e.Error()})
+				return
+			}
 			var path string
 			path, err = pick(q.Action == "file")
 			if err == nil {
@@ -250,7 +262,7 @@ func main() {
 		write(map[string]bool{"ok": true})
 	})
 	url := base + "/#" + key
-	fmt.Println("Nagi 1.3.0 | Keep this window open.\nIf the browser does not open, paste this private URL into your browser:\n" + url)
+	fmt.Println("Nagi 1.3.1 | Keep this window open.\nIf the browser does not open, paste this private URL into your browser:\n" + url)
 	show(url)
 	log.Fatal((&http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second, WriteTimeout: 30 * time.Second}).Serve(ln))
 }

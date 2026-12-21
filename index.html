@@ -164,7 +164,7 @@ header:before{content:"";position:absolute;left:76%;top:50%;transform:translate(
 <main>
 <header>
  <div class="brand"><div class="logo"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M2 8H22L17 3M22 16H2L7 21"/></svg></div><div><h1>Nagi <em>凪</em></h1><p>Quietly, files move. <span>　靜靜地，讓檔案抵達。</span></p></div></div>
- <small class="badge"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M2 8Q12 0 22 8M5 12Q12 6 19 12M8 16Q12 12 16 16M12 20h.1"/></svg> LAN · 1.3</small>
+ <small class="badge"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M2 8Q12 0 22 8M5 12Q12 6 19 12M8 16Q12 12 16 16M12 20h.1"/></svg> LAN · 1.3.1</small>
 </header>
 <section><article>
 <div class="tabs" role="group" aria-label="操作模式"><button id="send"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M12 16V3M6 9L12 3L18 9M4 14V20H20V14"/></svg>傳送</button><button id="receive"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M12 3V16M6 10L12 16L18 10M4 16V21H20V16"/></svg>接收</button><button id="verify"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M12 2L21 6V11Q20 18 12 22Q4 18 3 11V6ZM8 12L11 15L16 9"/></svg>只驗證</button></div>
@@ -172,7 +172,7 @@ header:before{content:"";position:absolute;left:76%;top:50%;transform:translate(
 <label for="dir" id="dirlabel">來源路徑</label>
 <textarea id="dir" rows="2" spellcheck="false" placeholder="選擇檔案或貼上路徑"></textarea>
 <div class="row"><button id="file"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M5 3H14L20 9V21H5ZM14 3V9H20M9 13H16M9 17H14"/></svg>選擇檔案</button><button id="pick"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M2 7Q2 4 5 4H10L13 7H20Q22 7 22 9V17Q22 20 19 20H5Q2 20 2 17ZM3 10H21"/></svg>選擇資料夾</button></div>
-<div class="hint" id="location"></div>
+<div role="status" class="hint" id="pickStatus"></div><div class="hint" id="location"></div>
 <div id="method"><label for="how">配對方式</label><select id="how"><option value="visual">雙端確認（六位數）</option><option value="manual">手動輸入長碼</option></select></div>
 <div id="from"><label for="ip">傳送端 Wi-Fi IPv4</label><select id="ip"></select><button id="retry" hidden>重新偵測</button>
 <div id="pair" class="pair" hidden>
@@ -221,10 +221,10 @@ header:before{content:"";position:absolute;left:76%;top:50%;transform:translate(
 </main>
 <script>
 const $=s=>document.getElementById(s),key=location.hash.slice(1),GB=n=>n<1e6?n.toLocaleString()+' B':n<1e9?(n/1e6).toFixed(2)+' MB':(n/1e9).toFixed(3)+' GB',sum=a=>a.reduce((b,c)=>b+c,0);
-let preview='',lastList='',mode='send',dirs={},samples=[],phase='',busy=false,closed=false,last=null,starting=false;
+let picking=false,preview='',lastList='',mode='send',dirs={},samples=[],phase='',busy=false,closed=false,last=null,starting=false;
 async function call(Action,more={}){
  const controller=new AbortController();
- const timer=setTimeout(()=>controller.abort(),['file','pick'].includes(Action)?300000:10000);
+ const timer=['file','pick'].includes(Action)?null:setTimeout(()=>controller.abort(),10000);
  let r;
  try{r=await fetch('/api',{signal:controller.signal,method:'POST',headers:{'X-Session':key},body:JSON.stringify({Action,...more})})}
  catch{throw Error('本機程式未回應。請確認黑色視窗仍開啟，並重新整理本頁。')}
@@ -267,7 +267,7 @@ $('reject').onclick=()=>reply('reject');
 $('compare').oncancel=e=>{e.preventDefault();reply('reject')};
 function syncStart(){
  methodUI();
- $('start').disabled=mode==='receive'?!preview:mode==='send'&&!$('ip').value;
+ $('start').disabled=picking||starting||(mode==='receive'?!preview:mode==='send'&&!$('ip').value);
 }
 function invalidate(){reviewed=null;preview='';syncStart()}
 $('remote').oninput=$('code').oninput=invalidate;
@@ -315,7 +315,7 @@ for(const id of ['code','remote'])$(id).addEventListener('paste',e=>{
  if(visual()){error(Error('請先切換為手動輸入長碼。'));return}invalidate();$('remote').value=parts[1];$('code').value=parts[2].replace(/\s/g,'');
  $('problem').textContent='';$('test').focus()
 });
-function choose(m){if(busy)return;if($('dir').value)dirs[mode]=$('dir').value;mode=m;clearTimeout(nextSearch);if(m==='receive')discover();for(let v of ['send','receive','verify']){$(v).className=v===m?'on':'';$(v).setAttribute('aria-pressed',v===m)}
+function choose(m){if(busy||picking)return;$('pickStatus').textContent='';if($('dir').value)dirs[mode]=$('dir').value;mode=m;clearTimeout(nextSearch);if(m==='receive')discover();for(let v of ['send','receive','verify']){$(v).className=v===m?'on':'';$(v).setAttribute('aria-pressed',v===m)}
  $('emptyHint').textContent={send:'開始分享後，可在這裡查看各檔案的進度。',receive:'輸入配對碼並預覽清單，即可核對檔名與大小。',verify:'選取收件目錄並開始驗證，即可查看比對結果。'}[m];
  $('dir').placeholder=m==='send'?'選擇檔案、資料夾或貼上路徑':'選擇資料夾或貼上路徑';
  $('dir').value=dirs[m];$('from').hidden=m!=='send';$('to').hidden=$('test').hidden=m!=='receive';
@@ -344,7 +344,8 @@ function paint(s){
  else if(s.Mode!=='test')preview='';
  syncStart();
  
- for(let v of ['send','receive','verify','dir','ip','code','remote','pick','file','quit','refresh','retry'])$(v).disabled=busy;
+ for(let v of ['send','receive','verify','dir','ip','code','remote','pick','file','quit','refresh','retry'])$(v).disabled=busy||picking;
+ $('test').disabled=picking||starting;
  $('start').hidden=busy;$('test').hidden=busy||mode!=='receive';$('pause').hidden=!busy;$('pause').textContent=s.Mode==='send'?'停止分享':'暫停';
  $('pair').hidden=!(busy&&s.Mode==='send');
  $('credentials').hidden=!s.Code;
@@ -387,7 +388,26 @@ async function begin(m){if(starting||busy)return;if(m==='test'){invalidate();rev
 for(let m of ['send','receive','verify'])$(m).onclick=()=>{if(!starting)choose(m)}
 $('dir').oninput=place;$('start').onclick=()=>begin(mode);$('test').onclick=()=>begin('test');
 $('pause').onclick=()=>call('pause').then(poll).catch(error);
-for(let name of ['pick','file'])$(name).onclick=async()=>{try{let r=await call(name);if(r.path){$('dir').value=r.path;place()}}catch(e){error(e)}}
+for(const name of ['pick','file'])$(name).onclick=async()=>{
+ if(picking||busy||starting)return;
+ picking=true;
+ const status=$('pickStatus');
+ const controls=['file','pick','dir','send','receive','verify','quit','test','start','refresh','retry'];
+ for(const v of controls)$(v).disabled=true;
+ $('problem').textContent='';
+ status.textContent='正在開啟 Windows 選擇視窗…';
+ const hint=setTimeout(()=>status.textContent='正在等待選取。若視窗被遮住，請按 Alt + Tab 切換。按 Esc 可取消。',2200);
+ try{
+  const r=await call(name);
+  if(r.path){$('dir').value=r.path;place();status.textContent=name==='file'?'已選擇 '+r.path.split('\n').length+' 個檔案。':'已選擇資料夾。'}
+  else status.textContent='已取消，原路徑不變。';
+ }catch(e){status.textContent='無法完成選取，請直接貼上完整路徑。';error(e)}
+ finally{
+  clearTimeout(hint);picking=false;
+  for(const v of controls)$(v).disabled=busy;
+  syncStart()
+ }
+}
 $('open').onclick=()=>call('open').catch(error);$('quit').onclick=async()=>{try{await call('quit');closed=true;document.querySelector('main').textContent='程式已結束，可以關閉此分頁。'}catch(e){error(e)}}
 async function init(refresh){let a=await call('init');$('ip').replaceChildren(...a.ips.map(v=>new Option(v.Name+"　"+v.IP,v.IP)));if(!refresh){dirs={send:a.args||'',receive:a.last||a.dir,verify:a.last||a.dir};choose('send');await poll();setInterval(async()=>{if(!starting&&!polling){polling=true;try{await poll()}finally{polling=false}}},850)}if(!a.ips.length)$('ip').add(new Option('請連上網路後重新偵測',''));
  $('retry').hidden=!!a.ips.length; $('problem').textContent='';syncStart()}
