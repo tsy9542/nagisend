@@ -1,6 +1,6 @@
 # Nagi — Quietly, files move.
 
-[Windows x64](https://github.com/tsy9542/nagisend/releases/latest) · [繁體中文](README.md) · [MIT](LICENSE)
+[Windows x64](https://github.com/tsy9542/nagisend/releases/latest) · [繁體中文](README.md) · [MIT](LICENSE) · [Code signing policy](SIGNING.md) · [Privacy](SIGNING.md#privacy-policy)
 
 ![Nagi 1.3 numeric comparison during a local test, expired digits](docs/nagi-compare.webp)
 

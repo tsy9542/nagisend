@@ -1,6 +1,6 @@
 # Nagi — Quietly, files move.
 
-[Windows x64 下載](https://github.com/tsy9542/nagisend/releases/latest) · [English](README.en.md) · [MIT](LICENSE)
+[Windows x64 下載](https://github.com/tsy9542/nagisend/releases/latest) · [English](README.en.md) · [MIT](LICENSE) · [Code signing policy](SIGNING.md) · [Privacy](SIGNING.md#privacy-policy)
 
 ## 1.5.0 更新與收件設定
 
