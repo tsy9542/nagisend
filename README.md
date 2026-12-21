@@ -1,7 +1,5 @@
 # Nagi — Quietly, files move.
 
-凪　／　靜靜地，讓檔案抵達。
-
 [Windows x64 下載](https://github.com/tsy9542/nagisend/releases/latest) · [English](README.en.md) · [MIT](LICENSE)
 
 ## 1.1 使用要點
