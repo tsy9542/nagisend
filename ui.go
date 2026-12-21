@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"embed"
 	"encoding/base32"
 	"encoding/json"
 	"errors"
@@ -15,6 +16,9 @@ import (
 	"strings"
 	"time"
 )
+
+//go:embed fonts/*
+var assets embed.FS
 
 type request struct{ ID, Action, Mode, IP, Code, Dir string }
 
@@ -124,7 +128,11 @@ func main() {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Frame-Options", "DENY")
 		w.Header().Set("Referrer-Policy", "no-referrer")
-		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'")
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'")
+		if r.Method == "GET" && strings.HasPrefix(r.URL.Path, "/fonts/") && strings.HasSuffix(r.URL.Path, ".woff2") {
+			http.FileServer(http.FS(assets)).ServeHTTP(w, r)
+			return
+		}
 		if r.Method == "GET" && r.URL.Path == "/" {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			fmt.Fprint(w, page)
@@ -170,8 +178,12 @@ func main() {
 		case "open":
 			a.update(func(s *State) {
 				if s.Path != "" {
-					if st, e := os.Stat(s.Path); e == nil && st.IsDir() {
-						folder(s.Path)
+					path, _, _ := strings.Cut(s.Path, "\n")
+					if st, e := os.Stat(path); e == nil {
+						if !st.IsDir() {
+							path = filepath.Dir(path)
+						}
+						folder(path)
 					}
 				}
 			})
@@ -193,7 +205,7 @@ func main() {
 		write(map[string]bool{"ok": true})
 	})
 	url := base + "/#" + key
-	fmt.Println("Nagi 1.1 | Keep this window open.\nIf the browser does not open, paste this private URL into your browser:\n" + url)
+	fmt.Println("Nagi 1.2 | Keep this window open.\nIf the browser does not open, paste this private URL into your browser:\n" + url)
 	show(url)
 	log.Fatal((&http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second, WriteTimeout: 30 * time.Second}).Serve(ln))
 }

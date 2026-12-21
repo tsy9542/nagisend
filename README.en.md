@@ -2,10 +2,14 @@
 
 [Windows x64](https://github.com/tsy9542/nagisend/releases/latest) · [繁體中文](README.md) · [MIT](LICENSE)
 
+![Nagi 1.2 sender in a loopback test](docs/nagi-1.2.webp)
+
+The offline UI embeds [GenSen Rounded](https://github.com/ButTaiwan/gensen-font) subsets under the [SIL OFL 1.1](fonts/OFL.txt). The 凪 mark and additional characters in file names use system fallback fonts.
+
 Nagi sends files directly between two PCs on a trusted LAN. The Go binary serves a local browser interface in Traditional Chinese. No cloud account or external storage is needed.
 
 1. Unzip the same release on both PCs. Launch Nagi.exe and keep the console open. Its private local URL can reopen the panel.
-2. On the sender (傳送), select files from one folder with 多選 or choose a folder with 資料夾. You can also drop items from one directory onto Nagi.exe in Explorer. Review hidden files before sharing. Choose your LAN adapter and press 開始分享. Reading the source once creates the SHA-256 manifest.
+2. On the sender (傳送), select files from one folder with 選擇檔案 or choose a folder with 選擇資料夾. You can also drop items from one directory onto Nagi.exe in Explorer. Review hidden files before sharing. Choose your LAN adapter and press 開始分享. Reading the source once creates the SHA-256 manifest.
 3. On the receiver (接收), choose the destination parent. Select the sender's IP from discovery or enter it manually. Verify the IP and enter the eight groups of four characters from the sender. Select 預覽清單 to preview, then 接收或續傳 to accept.
 4. Wait for 驗證完成. Each file is read back and checked before publication. Stop sharing with 停止分享. Closing the browser alone does not stop the process.
 5. To resume, select the same sources and destination parent, pair again and preview. Keep the .nagisend.part and .sha256 files. For offline verification (只驗證) select the Nagi-… directory containing .nagisend.json.

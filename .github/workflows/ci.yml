@@ -41,7 +41,7 @@ jobs:
           cache: false
       - run: |
           GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags="-s -w" -o Nagi.exe .
-          zip Nagi-Windows-x64.zip Nagi.exe LICENSE README.md README.en.md
+          zip Nagi-Windows-x64.zip Nagi.exe LICENSE README.md README.en.md fonts/OFL.txt
           sha256sum Nagi-Windows-x64.zip > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:

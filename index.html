@@ -1,75 +1,227 @@
-<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nagi — Quietly, files move.</title>
+<!doctype html>
+<html lang="zh-Hant-TW">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nagi 凪 · 區域網路傳輸</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#edf2f6;color:#16334b;font:15px/1.55 "Segoe UI","Microsoft JhengHei",sans-serif;font-variant-numeric:tabular-nums}main{width:min(1080px,96%);margin:24px auto}header,.row,.spread,.tabs,.metric{display:flex;align-items:center;gap:9px}.spread,header{justify-content:space-between}header{padding:21px 26px;background:#142f46;color:white;border-radius:17px}.logo{display:inline-block;color:#70e1c9;margin-right:12px}h1,h2,h3,p{margin:0}h1{font-size:22px;letter-spacing:.2px}h2{font-size:17px}header small{color:#cadce8}section{display:grid;grid-template-columns:minmax(320px,39fr) minmax(0,61fr);gap:16px;margin-top:16px}article,footer{background:white;border:1px solid #dbe5ed;border-radius:16px;padding:22px}section article{min-height:495px}footer{margin-top:16px;padding:16px 22px}button,input,select{font:inherit;border:1px solid #cddbe3;border-radius:8px;background:white;color:inherit;padding:10px 12px;min-width:0}button{font-weight:600;cursor:pointer;white-space:nowrap}button:hover{border-color:#047e72}button:disabled{opacity:.55;cursor:default}.tabs{background:#edf3f6;border-radius:11px;padding:4px;gap:3px}.tabs button{flex:1;background:none;border:none;padding:9px 3px;font-size:14px}.tabs .on{box-shadow:0 1px 5px #152c4522;background:white;color:#04796e}.primary{background:#06776c;border-color:#06776c;color:white;flex:1}.primary:hover{background:#005e56}input,select{width:100%}label{display:block;font-size:13px;font-weight:600;margin:15px 0 5px}small,.hint{color:#547085;font-size:13px}.hint{margin:10px 0;overflow-wrap:anywhere}.badge{background:#e0f5ef;color:#006c60;padding:5px 12px;font-weight:600;border-radius:20px;font-size:13px}.warn{background:#fff0db;color:#9c4513}.hero{font-size:42px;font-weight:600;line-height:1.35;letter-spacing:-1.8px}.track{background:#e4edf1;border-radius:8px;height:10px;overflow:hidden;margin:12px 0}.track i{display:block;height:100%;background:#008977;transition:width .4s}.metric{justify-content:space-between;gap:16px;flex-wrap:wrap;margin:22px 0}.metric b{display:block;font-size:18px}.list{border-top:1px solid #dce6eb;padding-top:17px}.file{margin-top:18px}.file .track{height:6px;margin:7px 0}.file .track i{background:#386cb1}.file small{font-size:12px}.pair{margin-top:16px;background:#ebf7f4;padding:14px;border-radius:10px}.pair b{display:block;font:600 19px/1.65 Consolas,monospace;letter-spacing:.4px;color:#02685b;overflow-wrap:anywhere}#msg,#problem{overflow-wrap:anywhere}#problem{color:#9c4513}#published{user-select:all}#go{margin-top:17px}.controls{flex-wrap:wrap;margin-top:12px}.controls button{font-size:13px;padding:7px 10px}summary{cursor:pointer;font-weight:600}details{margin-top:13px;color:#49637a;font-size:13px}code{overflow-wrap:anywhere}[hidden]{display:none!important}
-@media(max-width:800px){section{grid-template-columns:1fr}section article{min-height:0}header{padding:16px}h1{font-size:18px}header small{display:none}article{padding:16px}.hero{font-size:32px}.metric b{font-size:15px}.spread{flex-wrap:wrap}main{margin:10px auto}}
-#files{max-height:350px;overflow:auto;overflow-wrap:anywhere}.file b{min-width:0} [hidden]{display:none!important}
-body{background:linear-gradient(135deg,#f6f8fa,#e1e9f2);min-height:100vh;color:#243953}
-header{background:#dce6ef;color:#213853;position:relative;overflow:hidden;min-height:142px}
-header svg{position:absolute;inset:0;width:100%;height:100%}header div,header small{position:relative}header small{align-self:flex-start;color:#203449;letter-spacing:1px;font-size:11px}
-h1{font-family:Georgia,serif;font-weight:normal;font-size:39px}h1 em{font:20px serif;margin-left:7px}
-header p{letter-spacing:1.2px;font-size:14px}.logo{color:#35567a;font:30px sans-serif}
-article,footer{background:#ffffffdf;box-shadow:0 5px 22px #31466109}
-.tabs .on,.pair b,.badge{color:#315479}.pair,.badge{background:#e9f1fa}.primary,.track i{background:#3b618b;border-color:#3b618b}.primary:hover{background:#294b72}
-textarea{resize:vertical;width:100%;min-width:0;font:14px/1.5 inherit;color:inherit;border:1px solid #cddbe3;border-radius:9px;padding:10px}
-#near{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}#near button{font-size:13px;padding:6px}
-#files:empty:before{content:'連線後，檔案與驗證狀態會顯示在這裡。';display:block;margin-top:20px;color:#576d85;font-size:14px}
-article{min-width:0}#where{overflow-wrap:anywhere}.spread{flex-wrap:wrap}
-@media(max-width:600px){header svg{opacity:.55}header p span{display:block}#go{flex-wrap:wrap}button{padding:9px}header p{font-size:13px}}
+@font-face{font-family:Nagi;src:url('/fonts/R.woff2')}
+@font-face{font-family:Nagi;src:url('/fonts/B.woff2');font-weight:700}
+@font-face{font-family:Plus;src:url('/fonts/extra0.woff2')}
+@font-face{font-family:More;src:url('/fonts/aji.woff2')}
+@font-face{font-family:Rare;src:url('/fonts/yoin.woff2')}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{isolation:isolate;margin:0;min-height:100vh;background:linear-gradient(130deg,#edf7fe,#cfdef1 60%,#dce7f7) fixed;color:#163553;font:15px/1.6 Nagi,Plus,More,Rare,"GenSenRounded2 TW R","Microsoft JhengHei",sans-serif;overflow-wrap:anywhere;--glass:#f9fcffad;--edge:1px solid #ffffffdf;--shadow:inset 0 1px 2px white,0 3px 8px #25487412,0 1px 2px #2548741c}
+.sky{position:fixed;inset:0;width:100%;height:max(100%,760px);z-index:-1}
+main{width:min(1120px,94%);margin:auto;padding:0 0 24px}
+header,.spread,.controls,button,.brand,.badge{display:flex;align-items:center;gap:10px}
+header,.spread{justify-content:space-between;flex-wrap:wrap}
+header{padding:24px 8px;min-height:124px}
+.brand{gap:17px}
+.logo{background:linear-gradient(135deg,#ffffffdb,#d6ebff66);border:var(--edge);border-radius:21px;padding:13px;box-shadow:var(--shadow);color:#346495}
+.logo svg{width:36px;height:36px;display:block}
+h1,h2,p{margin:0}
+h1{font-size:35px;letter-spacing:.02em;line-height:1.25}
+em{font:normal 18px "Yu Gothic","Microsoft JhengHei",sans-serif}
+header p{font-size:13px;letter-spacing:.055em;color:#355373}
+section{display:grid;grid-template-columns: minmax(360px,39%) 1fr;gap:18px}
+article,footer{border:var(--edge);background:linear-gradient(145deg,#ffffff50,transparent 70%),var(--glass);border-radius:28px;padding:24px;backdrop-filter:blur(22px) saturate(130%);box-shadow:inset 0 1px 1px #fff,0 14px 36px #30577712,0 2px 6px #2154920a}
+button,input,select,textarea{font:inherit;color:inherit;max-width:100%;border-radius:15px;border:1px solid #b3c9dd91;background:#ffffffaf;padding:10px 14px;min-height:46px}
+input,select,textarea{display:block;width:100%;box-shadow:inset 0 2px 4px #3246750a}
+textarea{resize:vertical;font-size:14px;line-height:1.5;min-height:66px}
+button{justify-content:center;cursor:pointer;background:linear-gradient(#ffffffea,#edf6ffd9);box-shadow:var(--shadow);gap:7px;line-height:1.4;font-weight:700;transition:transform .17s,box-shadow .17s}
+button svg,h2 svg,.badge svg{width:19px;height:19px;flex:none}
+button:hover:enabled{box-shadow:inset 0 1px white,0 4px 12px #21528729;transform:translateY(-1px)}
+button:active:enabled{transform:scale(.98)}
+:focus-visible{outline:3px solid #3671bd;outline-offset:2px}
+:disabled{cursor:default;opacity:.63;box-shadow:none}
+.tabs,.row{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr))}
+.tabs{grid-template-columns:repeat(3,1fr);background:#abc3dd40;box-shadow:inset 0 1px 3px #244e701a;border-radius:26px;padding:4px;gap:2px}
+.tabs button{background:none;box-shadow:none;border:1px solid transparent;border-radius:22px;padding:8px 3px;min-height:42px;color:#476180}
+.tabs .on{background:linear-gradient(160deg,#fff,#f3faffd9);color:#19599d;box-shadow:var(--shadow);border:var(--edge)}
+.hint,small,details,#near{font-size:13px;line-height:1.65;color:#46607b}
+#tip{margin:14px 2px 0}
+label{display:block;font-size:14px;font-weight:700;margin:17px 0 6px}
+.row,#location:not(:empty),#near,#refresh{margin-top:10px}
+#discover{width:100%;margin-top:8px}
+#near button{display:inline-flex;margin:4px}
+#go{margin-top:19px}
+#go button{border-radius:26px;min-height:49px}
+.primary{background:linear-gradient(165deg,#497fd0,#255993);color:white;border-color:#396bad;box-shadow:0 6px 14px #2358a42b,inset 0 1px 2px #ffffff85}
+#problem,.warn,#pause{color:#982f32}
+#problem:not(:empty),details{margin-top:14px}
+summary{cursor:pointer;padding:3px}
+.pair{background:#e1efff;border-radius:16px;padding:14px;margin-top:14px}
+.pair b{display:block;font:700 17px/1.65 Consolas,monospace;user-select:all}
+h2{font-size:18px;display:flex;align-items:center;gap:9px}
+h2 svg{color:#416da0;width:22px;height:22px}
+.badge{border-radius:30px;background:#dfebfa;padding:5px 13px;font-size:13px;gap:7px}
+header .badge{background:#ffffff75;border:var(--edge);box-shadow:var(--shadow);padding:7px 15px}
+#stage:before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
+#stage:not(.warn){color:#315d89}
+#stage.live:not(.warn){color:#086258;background:#d7f5ef}
+.hero{font-size:clamp(36px,4vw,52px);line-height:1.3;letter-spacing:-.04em;font-weight:700}
+.numbers{margin:17px 0 11px;align-items:baseline}
+#total{color:#415c7a}
+.track{background:#dce7f3;box-shadow:inset 0 1px 3px #35588720;height:10px;border-radius:12px;overflow:hidden}
+.track i{display:block;background:linear-gradient(90deg,#74b7ed,#336fbe);height:100%;border-radius:inherit;transition:width .4s}
+.metric{display:grid;grid-template-columns:1fr 1.35fr 1fr;padding:21px 0;border-bottom:1px solid #90acc857;margin-bottom:20px}
+.metric div+div{border-left:1px solid #90acc857;padding-left:clamp(10px,2vw,28px)}
+.metric b{display:block;font-size:18px;margin-top:4px}
+.monitor,.list,#empty{display:flex;flex-direction:column}
+.list,#empty{flex:1}
+#empty{align-items:center;justify-content:center;text-align:center;gap:5px;padding:20px 0;color:#365777}
+#empty svg{width:142px;margin-bottom:4px}
+#files:not(:empty)+#empty{display:none}
+#files{max-height:440px;overflow:auto}
+.file{padding:14px 2px}
+.file .track{height:6px;margin:7px 0}
+footer{margin-top:18px;padding:18px 24px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 20px}
+footer h2{font-size:16px}
+footer p{font-size:14px;margin-top:4px}
+.controls{grid-row:1/3;grid-column:2}
+.controls button{font-size:14px}
+#where{white-space:pre-wrap;max-height:75px;overflow:auto}
+@media(max-width:880px){
+ section,footer{grid-template-columns:1fr}
+ main{max-width:660px}
+ .controls{grid-area:auto;flex-wrap:wrap;margin-top:8px}
+ .controls button{flex:1 1 9rem}
+ header p span{display:none}
+}
+@media(max-width:520px){
+ main{width:94%}article,footer{padding:16px;border-radius:22px}
+ header{padding:16px 3px;min-height:94px}
+ header .badge{font-size:12px;padding:5px 9px}
+ .logo{padding:10px;border-radius:17px}.logo svg{width:28px;height:28px}
+ .brand{gap:10px}h1{font-size:29px}header p{font-size:11px}
+ .metric{grid-template-columns:1fr;gap:8px;padding:15px 0}
+ .metric div,.metric div+div{display:flex;align-items:center;justify-content:space-between;border:none;padding:0;gap:8px}
+ .metric b{font-size:16px;margin:0}
+ .tabs button{font-size:14px;gap:4px}
+}
+@media(max-width:395px){.tabs svg,header .badge svg{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-transparency:reduce){body{--glass:#f5faff}article,footer{backdrop-filter:none}}
+header{position:relative}
+header:before{content:"";position:absolute;left:76%;top:50%;transform:translate(-50%,-50%);width:76px;height:76px;background:linear-gradient(155deg,#fff,#fffdf1bb);border-radius:50%;box-shadow:0 0 40px #fffce5;z-index:-1}
+@media(max-width:670px){header:before{left:58%;width:48px;height:48px}}
+@media(max-width:480px){header:before{display:none}}
+#retry{width:100%;margin-top:8px}
+@media(min-width:881px) and (max-height:865px){
+ header{padding:12px 8px;min-height:96px}
+ header:before{width:64px;height:64px}
+ article{padding:20px}
+ footer{padding:14px 20px}
+ label,#go,details{margin-top:12px}
+ #tip{margin-top:10px}
+}
 </style>
+<body>
+<svg class="sky" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
+<defs>
+ <linearGradient id="air" x2="1" y2=".35"><stop stop-color="#f2f9ff"/><stop offset=".54" stop-color="#c7dff4"/><stop offset="1" stop-color="#91afd5"/></linearGradient>
+ <linearGradient id="lake" x2=".12" y2="1"><stop stop-color="#f2faff"/><stop offset=".32" stop-color="#b1cde7"/><stop offset="1" stop-color="#dfebfa"/></linearGradient>
+ <radialGradient id="halo"><stop stop-color="#fffdf4"/><stop offset="1" stop-color="#fffdf9" stop-opacity="0"/></radialGradient>
+ <path id="star" d="M0-9Q1-1 7 0Q1 1 0 9Q-1 1-7 0Q-1-1 0-9" fill="white"/>
+</defs>
+<path fill="url(#air)" d="M0 0H1440V900H0Z"/>
+<ellipse cx="1070" cy="66" rx="246" ry="245" fill="url(#halo)"/>
+<use href="#star" x="907" y="40"/><use href="#star" x="1150" y="82"/><use href="#star" x="685" y="86"/>
+<path fill="#dfeff9" opacity=".75" d="M0 110Q240 265 431 199T918 153T1440 119V900H0Z"/>
+<path fill="#97bcdf" opacity=".53" d="M0 184Q225 383 650 246T1172 195Q1320 188 1440 105V900H0Z"/>
+<path fill="#739ac5" opacity=".55" d="M0 241Q373 327 756 290T1440 191V900H0Z"/>
+<path fill="url(#lake)" d="M0 330H1440V900H0Z"/>
+<g fill="none" stroke="white" stroke-opacity=".62"><ellipse cx="1080" cy="414" rx="420" ry="41"/><ellipse cx="1080" cy="414" rx="675" ry="80"/><ellipse cx="1080" cy="414" rx="1175" ry="138"/><ellipse cx="1080" cy="414" rx="1350" ry="221"/><ellipse cx="1080" cy="414" rx="1660" ry="351"/></g>
+</svg>
 <main>
 <header>
-<svg viewBox="0 0 1040 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="sky"><stop stop-color="#dae6f1"/><stop offset=".6" stop-color="#b5cadf"/><stop offset="1" stop-color="#859fbc"/></linearGradient></defs><rect width="1040" height="140" fill="url(#sky)"/><circle cx="846" cy="61" r="40" fill="#f9faf6" opacity=".9"/><g stroke="#fff" fill="none" stroke-opacity=".65"><ellipse cx="846" cy="105" rx="46" ry="3.68"/><ellipse cx="846" cy="105" rx="86" ry="6.88"/><ellipse cx="846" cy="105" rx="150" ry="12.0"/><ellipse cx="846" cy="105" rx="235" ry="18.8"/><ellipse cx="846" cy="105" rx="360" ry="28.8"/><ellipse cx="846" cy="105" rx="560" ry="44.800000000000004"/></g><path d="M728 36h12m-6-6v12m185 14h8m-4-4v8" stroke="#fff"/></svg>
-<div><h1><span class="logo">⇄</span> Nagi <em>凪</em></h1><p>Quietly, files move.　<span>靜靜地，讓檔案抵達。</span></p></div>
-<small>LAN　 /　 1.1</small></header><section><article>
-<div class="tabs"><button id="send">傳送</button><button id="receive">接收</button><button id="verify">只驗證</button></div>
+ <div class="brand"><div class="logo"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M2 8H22L17 3M22 16H2L7 21"/></svg></div><div><h1>Nagi <em>凪</em></h1><p>Quietly, files move. <span>　靜靜地，讓檔案抵達。</span></p></div></div>
+ <small class="badge"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M2 8Q12 0 22 8M5 12Q12 6 19 12M8 16Q12 12 16 16M12 20h.1"/></svg> LAN · 1.2</small>
+</header>
+<section><article>
+<div class="tabs" role="group" aria-label="操作模式"><button id="send"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M12 16V3M6 9L12 3L18 9M4 14V20H20V14"/></svg>傳送</button><button id="receive"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M12 3V16M6 10L12 16L18 10M4 16V21H20V16"/></svg>接收</button><button id="verify"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M12 2L21 6V11Q20 18 12 22Q4 18 3 11V6ZM8 12L11 15L16 9"/></svg>只驗證</button></div>
 <p id="tip" class="hint"></p>
-<label for="dir" id="dirlabel">資料夾</label><div class="row"><textarea id="dir" rows="2" spellcheck="false"></textarea><button id="file">多選</button><button id="pick">資料夾</button></div>
+<label for="dir" id="dirlabel">來源路徑</label>
+<textarea id="dir" rows="2" spellcheck="false" placeholder="選擇檔案或貼上路徑"></textarea>
+<div class="row"><button id="file"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M5 3H14L20 9V21H5ZM14 3V9H20M9 13H16M9 17H14"/></svg>選擇檔案</button><button id="pick"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M2 7Q2 4 5 4H10L13 7H20Q22 7 22 9V17Q22 20 19 20H5Q2 20 2 17ZM3 10H21"/></svg>選擇資料夾</button></div>
 <div class="hint" id="location"></div>
-<div id="from"><label for="ip">傳送端 Wi-Fi IPv4</label><select id="ip"></select>
+<div id="from"><label for="ip">傳送端 Wi-Fi IPv4</label><select id="ip"></select><button id="retry" hidden>重新偵測</button>
 <div id="pair" class="pair" hidden><small>傳送端 IP　·　請輸入接收端</small><b id="host"></b><small>本次配對碼　·　僅供自己的接收端使用</small><b id="published"></b></div></div>
-<div id="to"><div id="near"></div><button id="discover">搜尋附近的傳送端</button><label for="remote">傳送端顯示的 IP</label><input placeholder="例如 172.20.10.2" id="remote" autocomplete="off"><label for="code">配對碼　·　8 組，每組 4 碼</label><input id="code" spellcheck="false" placeholder="可省略空格，不分大小寫" autocomplete="off"></div>
-<div class="row" id="go"><button id="test">預覽清單</button><button class="primary" id="start">啟動</button><button id="pause" hidden>暫停</button></div>
-<p class="hint" id="problem"></p>
+<div id="to" hidden><div id="near"></div><button id="discover">搜尋附近的傳送端</button><label for="remote">傳送端顯示的 IP</label><input placeholder="例如 172.20.10.2" id="remote" autocomplete="off"><label for="code">配對碼　·　8 組，每組 4 碼</label><input id="code" spellcheck="false" placeholder="可省略空格，不分大小寫" autocomplete="off"></div>
+<div class="row" id="go"><button id="test" hidden>預覽清單</button><button class="primary" id="start">啟動</button><button id="pause" hidden>暫停</button></div>
+<p class="hint" role="alert" id="problem"></p>
 <details><summary>手機熱點連不上？</summary>確認兩台都連到同一支手機，IP 為傳送端 Wi-Fi 介面。按「重新偵測」可更新 IP。若 Windows 阻擋，請在可信任網路僅允許本程式通訊，勿關閉防火牆。若熱點禁止裝置互連，請改連家用路由器。<br><button id="refresh">重新偵測</button></details>
-</article><article>
+</article><article class="monitor">
 <div class="spread"><h2 id="action">傳輸進度</h2><span id="stage" class="badge">待命</span></div>
-<div class="spread" style="margin-top:16px"><span id="pct" class="hero">0.00%</span><span id="total"></span></div><div class="track"><i id="bar" style="width:0"></i></div>
+<div class="spread numbers"><span id="pct" class="hero">0.00%</span><span id="total"></span></div><div class="track"><i id="bar" style="width:0"></i></div>
 <div class="metric"><div><small id="rateTitle">傳輸速度</small><b id="rate">—</b></div><div><small id="etaTitle">傳輸剩餘時間</small><b id="eta">—</b></div><div><small>已通過驗證</small><b id="count">0 / 0</b></div></div>
-<div class="list"><div class="spread"><h2>檔案清單</h2><small id="free">SHA-256</small></div><div id="files"></div></div>
+<div class="list"><div class="spread"><h2><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M8 6H21M8 12H21M8 18H21M3 6H4M3 12H4M3 18H4"/></svg>檔案清單</h2><small id="free">SHA-256</small></div><div id="files"></div><div id="empty">
+<svg viewBox="0 0 164 114" aria-hidden="true">
+<defs>
+<linearGradient id="lid" x2=".23" y2="1"><stop stop-color="#d1eaff" stop-opacity=".96"/><stop offset="1" stop-color="#80afe6" stop-opacity=".82"/></linearGradient>
+<linearGradient id="case" x2=".25" y2="1"><stop stop-color="#9fcbf7"/><stop offset="1" stop-color="#467ac0"/></linearGradient>
+<radialGradient id="shade"><stop stop-color="#4879ac" stop-opacity=".35"/><stop offset="1" stop-color="#5785bd" stop-opacity="0"/></radialGradient>
+</defs>
+<ellipse cx="82" cy="98" rx="71" ry="12" fill="url(#shade)"/>
+<path fill="url(#case)" d="M32 88L25 32Q24 23 34 23H60Q65 23 72 32H124Q133 32 132 43L129 86Q129 96 117 96H44Q33 96 32 88Z"/>
+<g transform="rotate(-9 80 60)"><rect x="51" y="21" width="65" height="63" rx="7" fill="#dfedff"/></g>
+<g transform="rotate(8 90 60)"><rect x="60" y="17" width="59" height="64" rx="7" fill="#fff"/><path d="M71 29H97M71 37H108" stroke="#bed8fa" stroke-width="4" stroke-linecap="round"/></g>
+<path d="M34 85L40 54Q41 46 50 46H132Q141 46 139 55L132 87Q131 96 120 96H43Q32 96 34 85Z" fill="url(#lid)" stroke="white" stroke-width="1.5"/>
+<path d="M74 67H98L92 61M96 76H72L78 82" fill="none" stroke="white" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>
+<path d="M137 9Q138 19 146 20Q138 21 137 31Q136 21 128 20Q136 19 137 9M13 51Q14 58 20 59Q14 60 13 67Q12 60 6 59Q12 58 13 51" fill="#75a2d8"/>
+</svg>
+<b>尚無檔案</b><small id="emptyHint">開始分享後，可在這裡查看每個檔案的進度。</small>
+</div>
+</div>
 </article></section>
-<footer><div class="spread"><h2>目前狀態</h2><small id="clock"></small></div><p id="msg" style="margin-top:8px">先在傳送端開始分享，再從接收端連線。傳輸期間請保持兩台電腦開機且不睡眠。</p><div class="hint" id="where"></div>
-<div class="row controls"><button id="open" disabled>開啟資料夾</button><button id="quit">結束程式</button><small>關閉分頁仍會執行。請保留黑色視窗，傳完後停止分享。</small></div></footer>
+<footer>
+<div><div class="spread"><h2><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12M12 11V16M12 7.5V8"/></svg>目前狀態</h2><small id="clock"></small></div>
+<p id="msg" role="status">兩台電腦請連上同一個網路，傳輸期間請勿進入睡眠模式。</p>
+<div class="hint" id="where"></div></div>
+<small>關閉分頁後程式仍會執行。請保留黑色視窗，傳輸完成後停止分享。</small>
+<div class="controls"><button id="open" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M2 7Q2 4 5 4H10L13 7H20Q22 7 22 9V17Q22 20 19 20H5Q2 20 2 17ZM3 10H21"/></svg>開啟資料夾</button><button id="quit"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M12 2V12M6 5A9 9 0 1 0 18 5"/></svg>結束程式</button></div>
+</footer>
 </main>
 <script>
 const $=s=>document.getElementById(s),key=location.hash.slice(1),GB=n=>n<1e6?n.toLocaleString()+' B':n<1e9?(n/1e6).toFixed(2)+' MB':(n/1e9).toFixed(3)+' GB',sum=a=>a.reduce((b,c)=>b+c,0);
 let preview='',lastList='',mode='send',dirs={},samples=[],phase='',busy=false,closed=false,last=null,starting=false;
 async function call(Action,more={}){let r=await fetch('/api',{method:'POST',headers:{'X-Session':key},body:JSON.stringify({Action,...more})});if(!r.ok)throw Error('請用黑色視窗中的完整網址開啟工作台。');let d=await r.json();if(d.error)throw Error(d.error);return d}
+let reviewed=null;
+function syncStart(){
+ $('start').disabled=mode==='receive'?!preview:mode==='send'&&!$('ip').value;
+}
+function invalidate(){reviewed=null;preview='';syncStart()}
+$('remote').oninput=$('code').oninput=invalidate;
 function error(e){$('problem').textContent=e.message}
-function place(){$('file').hidden=mode!=='send';$('location').textContent=mode==='receive'?'檔案會存入獨立的 批次子資料夾。':''}
+function place(){$('file').hidden=mode!=='send';$('location').textContent=mode==='receive'?'檔案會存入獨立的批次子資料夾。':''}
 async function discover(){
  if(busy)return;
  $('discover').disabled=true;$('near').textContent='正在聆聽區域網路的分享訊號…';
  try{const list=await call('near');$('near').textContent=list.length?'請核對傳送端 IP':'沒有收到訊號，仍可手動輸入 IP。';
- for(const ip of list){const b=document.createElement('button');b.textContent=ip;b.onclick=()=>{if(!busy){$('remote').value=ip;$('code').focus()}};$('near').append(b)}
+ for(const ip of list){const b=document.createElement('button');b.textContent=ip;b.onclick=()=>{if(!busy){$('remote').value=ip;invalidate();$('code').focus()}};$('near').append(b)}
  }catch(e){error(e)}finally{$('discover').disabled=false}
 }
 $('discover').onclick=discover;
-function choose(m){if(busy)return;if($('dir').value)dirs[mode]=$('dir').value;mode=m;if(m==="receive")discover();for(let v of ['send','receive','verify'])$(v).className=v===m?'on':'';
+function choose(m){if(busy)return;if($('dir').value)dirs[mode]=$('dir').value;mode=m;if(m==="receive")discover();for(let v of ['send','receive','verify']){$(v).className=v===m?'on':'';$(v).setAttribute('aria-pressed',v===m)}
+ $('emptyHint').textContent={send:'開始分享後，可在這裡查看各檔案的進度。',receive:'輸入配對碼並預覽清單，即可核對檔名與大小。',verify:'選取收件目錄並開始驗證，即可查看比對結果。'}[m];
+ $('dir').placeholder=m==='send'?'選擇檔案、資料夾或貼上路徑':'選擇資料夾或貼上路徑';
  $('dir').value=dirs[m];$('from').hidden=m!=='send';$('to').hidden=$('test').hidden=m!=='receive';
- $('dirlabel').textContent=m==='send'?'選擇檔案或資料夾':m==='receive'?'儲存位置':'選取 Nagi 收件目錄';
+ $('dirlabel').textContent=m==='send'?'來源路徑':m==='receive'?'儲存位置':'選取 Nagi 收件目錄';
  $('start').textContent={send:'開始分享',receive:'接收或續傳',verify:'完整驗證'}[m];
- $('tip').textContent={send:'可多選同層檔案，或拖到 Nagi.exe 啟動。資料夾包含隱藏檔。讀完所有檔案才會顯示配對碼。',receive:'先預覽清單。確認來源可信再開始接收。',verify:'離線比對收件目錄中的 .nagisend.json 清單。'}[m];place();$('problem').textContent='';$('start').disabled=m==='receive'&&!preview}
+ $('tip').textContent={send:'可多選同一層的檔案。分享資料夾會包含隱藏檔，讀取完成後才會顯示配對碼。',receive:'先預覽清單。確認來源可信再開始接收。',verify:'離線比對收件目錄中的 .nagisend.json 清單。'}[m];place();$('problem').textContent='';syncStart()}
 function eta(sec){if(!isFinite(sec)||sec<=0)return '—';return sec>=3600?Math.floor(sec/3600)+' 時 '+Math.floor(sec%3600/60)+' 分':sec>=60?Math.floor(sec/60)+' 分 '+Math.floor(sec%60)+' 秒':Math.ceil(sec)+' 秒'}
 function paint(s){
  if(s.Busy&&!busy&&s.Mode!=='test'&&mode!==s.Mode){choose(s.Mode);$('dir').value=s.Path;place()}
  busy=s.Busy;last=s;
- if(s.ID&&s.Stage==='請確認清單')preview=s.ID;
- $('start').disabled=mode==='receive'&&!preview;
+ if(s.ID&&s.Stage==='請確認清單'&&reviewed&&reviewed.ip===$('remote').value&&reviewed.code===$('code').value)preview=s.ID;
+ else if(s.Mode!=='test')preview='';
+ syncStart();
  
- for(let v of ['send','receive','verify','dir','ip','code','remote','pick','file','quit','refresh'])$(v).disabled=busy;
+ for(let v of ['send','receive','verify','dir','ip','code','remote','pick','file','quit','refresh','retry'])$(v).disabled=busy;
  $('start').hidden=busy;$('test').hidden=busy||mode!=='receive';$('pause').hidden=!busy;$('pause').textContent=s.Mode==='send'?'停止分享':'暫停';
  $('pair').hidden=!s.Code;$('host').textContent=s.IP;$('published').textContent=(s.Code.match(/.{1,4}/g)||[]).join(' ');
- $('stage').textContent=s.Stage;$('stage').className=s.Stage==='需要處理'?'badge warn':'badge';
+ $('stage').textContent=s.Stage;$('stage').className=s.Stage==='需要處理'?'badge warn':busy?'badge live':'badge';
  if(s.Mode==='receive'&&s.Stage==='驗證完成')dirs.verify=s.Path; if(s.Note)$('msg').textContent=s.Note;
  $('where').textContent=s.Path;$('open').disabled=!s.Path;$('clock').textContent=new Date().toLocaleTimeString();
  let full=sum(s.Sizes.map(x=>x.Size)),checked=s.Labels.filter(l=>l==='SHA-256 通過'||l==='接收端已驗證').length;
@@ -90,12 +242,13 @@ function paint(s){
  return '<div class="file"><div class="spread"><b>'+f.Name.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')+'</b><small>'+ (s.Labels[i]||'待處理')+'　'+pct+'%</small></div><div class="track"><i style="width:'+pct+'%;background:'+(verify?'#c47d18':s.Checked[i]===f.Size?'#078572':'#386cb1')+'"></i></div><small>'+(verify?'已讀回 ':'')+GB(b)+' / '+GB(f.Size)+'</small></div>'}).join('')
 }
 async function poll(){if(closed)return;try{paint(await call('state'))}catch(e){$('stage').textContent='面板已離線';$('msg').textContent='請確認程式仍在執行。若已關閉，請重新啟動並選原資料夾。'}}
-async function begin(m){if(starting||busy)return;if(m==='test')preview='';starting=true;samples=[];$('problem').textContent='';try{await call('start',{Mode:m,ID:preview,IP:(m==='send'?$('ip'):$('remote')).value.trim(),Code:$('code').value,Dir:$('dir').value});await poll()}catch(e){error(e)}finally{starting=false}}
+async function begin(m){if(starting||busy)return;if(m==='test'){invalidate();reviewed={ip:$('remote').value,code:$('code').value}}starting=true;samples=[];$('problem').textContent='';try{await call('start',{Mode:m,ID:preview,IP:(m==='send'?$('ip'):$('remote')).value.trim(),Code:$('code').value,Dir:$('dir').value});await poll()}catch(e){error(e)}finally{starting=false}}
 for(let m of ['send','receive','verify'])$(m).onclick=()=>choose(m)
 $('dir').oninput=place;$('start').onclick=()=>begin(mode);$('test').onclick=()=>begin('test');
 $('pause').onclick=()=>call('pause').then(poll).catch(error);
 for(let name of ['pick','file'])$(name).onclick=async()=>{try{let r=await call(name);if(r.path){$('dir').value=r.path;place()}}catch(e){error(e)}}
 $('open').onclick=()=>call('open').catch(error);$('quit').onclick=async()=>{try{await call('quit');closed=true;document.querySelector('main').textContent='程式已結束，可以關閉此分頁。'}catch(e){error(e)}}
-async function init(refresh){let a=await call('init');$('ip').replaceChildren(...a.ips.map(v=>new Option(v.Name+"　"+v.IP,v.IP)));if(!refresh){dirs={send:a.args||'',receive:a.last||a.dir,verify:a.last||a.dir};choose('send');await poll();setInterval(poll,850)}if(!a.ips.length)$('problem').textContent='尚未偵測到私人 IPv4。請連上熱點後重新偵測。'}
-$('refresh').onclick=()=>init(true).catch(error);init(false).catch(error)
-</script></html>
+async function init(refresh){let a=await call('init');$('ip').replaceChildren(...a.ips.map(v=>new Option(v.Name+"　"+v.IP,v.IP)));if(!refresh){dirs={send:a.args||'',receive:a.last||a.dir,verify:a.last||a.dir};choose('send');await poll();setInterval(poll,850)}if(!a.ips.length)$('ip').add(new Option('請連上網路後重新偵測',''));
+ $('retry').hidden=!!a.ips.length; $('problem').textContent='';syncStart()}
+$('retry').onclick=$('refresh').onclick=()=>init(true).catch(error);init(false).catch(error)
+</script></body></html>
