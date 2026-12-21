@@ -45,17 +45,26 @@ func (a *App) start(q request) error {
 	if a.state.Busy {
 		return errors.New("已有任務進行中")
 	}
-	dir, e := splitDir(q.Dir)
-	if e != nil {
-		return e
+	paths := strings.Split(q.Dir, "\n")
+	if q.Mode != "send" && len(paths) > 1 {
+		return errors.New("請指定單一收件目錄")
 	}
+	for i, p := range paths {
+		clean, e := splitDir(p)
+		if e != nil {
+			return e
+		}
+		paths[i] = clean
+	}
+	dir := strings.Join(paths, "\n")
+
 	if q.Mode != "verify" && !validIP(q.IP) {
 		return errors.New("請輸入傳送端 Wi-Fi 的私人 IPv4 位址，例如 172.20.10.2")
 	}
 	code := strings.ToUpper(strings.NewReplacer("-", "", " ", "", "\n", "", "\r", "").Replace(q.Code))
 	if q.Mode == "receive" || q.Mode == "test" {
-		if _, e := base32.StdEncoding.DecodeString(code); len(code) != 24 || e != nil || strings.Contains(code, "=") {
-			return errors.New("請核對傳送端顯示的 6 組配對碼（每組 4 字元）")
+		if _, e := base32.StdEncoding.DecodeString(code); len(code) != 32 || e != nil || strings.Contains(code, "=") {
+			return errors.New("請核對傳送端顯示的 8 組配對碼（每組 4 字元）")
 		}
 	} else if q.Mode != "send" && q.Mode != "verify" {
 		return errors.New("未知模式")
@@ -126,7 +135,7 @@ func main() {
 			return
 		}
 		var q request
-		if json.NewDecoder(io.LimitReader(r.Body, 8192)).Decode(&q) != nil {
+		if json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&q) != nil {
 			http.Error(w, "Bad JSON", 400)
 			return
 		}
@@ -135,7 +144,10 @@ func main() {
 		var err error
 		switch q.Action {
 		case "init":
-			write(map[string]any{"ips": addresses(), "dir": dir, "last": lastFolder("")})
+			write(map[string]any{"args": strings.Join(os.Args[1:], "\n"), "ips": addresses(), "dir": dir, "last": lastFolder("")})
+			return
+		case "near":
+			write(nearby())
 			return
 		case "state":
 			a.update(func(s *State) { write(s) })
@@ -181,7 +193,7 @@ func main() {
 		write(map[string]bool{"ok": true})
 	})
 	url := base + "/#" + key
-	fmt.Println("NagiSend 1.0 | Keep this window open.\nIf the browser does not open, paste this private URL into your browser:\n" + url)
+	fmt.Println("Nagi 1.1 | Keep this window open.\nIf the browser does not open, paste this private URL into your browser:\n" + url)
 	show(url)
-	log.Fatal(http.Serve(ln, mux))
+	log.Fatal((&http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second, WriteTimeout: 30 * time.Second}).Serve(ln))
 }

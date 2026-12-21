@@ -179,3 +179,29 @@ func TestCatalog(t *testing.T) {
 		t.Fatal(l, e)
 	}
 }
+
+func TestMultiple(t *testing.T) {
+	d := t.TempDir()
+	names := []string{filepath.Join(d, "一.txt"), filepath.Join(d, "二.txt")}
+	for _, n := range names {
+		if err := os.WriteFile(n, []byte("hello"), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	a := &App{}
+	_, l, e := a.scan(context.Background(), strings.Join(names, "\n"))
+	if e != nil || len(l) != 2 {
+		t.Fatal(l, e)
+	}
+	if _, _, e = a.scan(context.Background(), names[0]+"\n"+names[0]); e == nil {
+		t.Fatal("duplicate")
+	}
+}
+func BenchmarkBlockSHA256(b *testing.B) {
+	data := make([]byte, chunk)
+	b.SetBytes(chunk)
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		_ = sha256.Sum256(data)
+	}
+}

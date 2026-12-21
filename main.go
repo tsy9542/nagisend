@@ -120,14 +120,14 @@ func identity(ip string) (tls.Certificate, string, error) {
 	now := time.Now()
 	tmpl := &x509.Certificate{SerialNumber: big.NewInt(now.UnixNano()), NotBefore: now.Add(-time.Hour), NotAfter: now.Add(7 * 24 * time.Hour), IPAddresses: []net.IP{net.ParseIP(ip)}, KeyUsage: x509.KeyUsageDigitalSignature, ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}}
 	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &k.PublicKey, k)
-	return tls.Certificate{Certificate: [][]byte{der}, PrivateKey: k}, fingerprint(der) + token(5), err
+	return tls.Certificate{Certificate: [][]byte{der}, PrivateKey: k}, fingerprint(der) + token(10), err
 }
 func inspect(p string, f item) (os.FileInfo, error) {
 	st, err := os.Lstat(p)
 	if err != nil {
 		return nil, err
 	}
-	if !st.Mode().IsRegular() || st.Size() != f.Size {
+	if linked(st) || !st.Mode().IsRegular() || st.Size() != f.Size {
 		return nil, fmt.Errorf("%s 的格式或大小不符。請核對原檔，既有檔案不會被覆蓋", p)
 	}
 	return st, nil
@@ -163,11 +163,15 @@ func (a *App) share(ctx context.Context, dir, ip string) error {
 		return err
 	}
 	defer ln.Close()
+	go announce(ctx, ip)
 	a.update(func(s *State) { s.Code = code; s.IP = ip })
 	a.say("等待連線", "將上方 IP 與配對碼輸入接收端。原始檔僅供讀取，請保持此視窗與熱點開啟。")
-	var single sync.Mutex
+	var single sync.RWMutex
 	stopped := false
-	buf := make([]byte, chunk)
+	pool := make(chan []byte, 3)
+	for range cap(pool) {
+		pool <- make([]byte, chunk)
+	}
 	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != "GET" || subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+code[16:])) != 1 {
 			http.Error(w, "Denied", 403)
@@ -181,11 +185,16 @@ func (a *App) share(ctx context.Context, dir, ip string) error {
 			w.Write(payload)
 			return
 		}
-		if !single.TryLock() {
+		var buf []byte
+		select {
+		case buf = <-pool:
+			defer func() { pool <- buf }()
+		default:
 			http.Error(w, "Busy", 503)
 			return
 		}
-		defer single.Unlock()
+		single.RLock()
+		defer single.RUnlock()
 		if stopped {
 			return
 		}

@@ -11,6 +11,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"unicode/utf8"
 )
@@ -67,41 +68,49 @@ func (a *App) load(list []item) {
 	})
 }
 func (a *App) scan(ctx context.Context, src string) (string, []item, error) {
-	dir := filepath.Dir(src)
-	if dir == src {
+	paths := strings.Split(src, "\n")
+	sort.Strings(paths)
+	dir := filepath.Dir(paths[0])
+	if dir == paths[0] {
 		return "", nil, errors.New("請選擇檔案或子資料夾")
 	}
 	var list []item
 	a.say("掃描中", "正在列出檔案，包含隱藏檔案。")
-	err := filepath.WalkDir(src, func(path string, d fs.DirEntry, e error) error {
-		if e != nil {
-			return e
+	var err error
+	for _, src = range paths {
+		if filepath.Dir(src) != dir {
+			return "", nil, errors.New("多選時請選同一層的檔案或資料夾")
 		}
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
-		st, e := d.Info()
-		if e != nil {
-			return e
-		}
-		if linked(st) {
-			return fmt.Errorf("請移除連結或重新解析點 %s", path)
-		}
-		if d.IsDir() {
+		err = filepath.WalkDir(src, func(path string, d fs.DirEntry, e error) error {
+			if e != nil {
+				return e
+			}
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			st, e := d.Info()
+			if e != nil {
+				return e
+			}
+			if linked(st) {
+				return fmt.Errorf("請移除連結或重新解析點 %s", path)
+			}
+			if d.IsDir() {
+				return nil
+			}
+			if !st.Mode().IsRegular() || len(list) >= 10000 {
+				return errors.New("包含特殊檔案或超過一萬個檔案")
+			}
+			name, e := filepath.Rel(dir, path)
+			if e != nil {
+				return e
+			}
+			list = append(list, item{filepath.ToSlash(name), st.Size(), strings.Repeat("0", 64)})
 			return nil
+		})
+		if err != nil {
+			return "", nil, err
 		}
-		if !st.Mode().IsRegular() || len(list) >= 10000 {
-			return errors.New("包含特殊檔案或超過一萬個檔案")
-		}
-		name, e := filepath.Rel(dir, path)
-		if e != nil {
-			return e
-		}
-		list = append(list, item{filepath.ToSlash(name), st.Size(), strings.Repeat("0", 64)})
-		return nil
-	})
-	if err != nil {
-		return "", nil, err
 	}
 	if err = validate(list); err != nil {
 		return "", nil, err
@@ -199,7 +208,7 @@ func (a *App) runReceive(ctx context.Context, p peer, dir, mode, expected string
 	if mode == "verify" {
 		fp, err := os.Open(filepath.Join(dir, record))
 		if err != nil {
-			return errors.New("請選取含 .nagisend.json 的 NagiSend 收件目錄")
+			return errors.New("請選取含 .nagisend.json 的 Nagi 收件目錄")
 		}
 		defer fp.Close()
 		list, id, e = parse(fp)
@@ -220,7 +229,11 @@ func (a *App) runReceive(ctx context.Context, p peer, dir, mode, expected string
 			return errors.New("請重新預覽檔案清單")
 		}
 		lastFolder(dir)
-		dir = filepath.Join(dir, "NagiSend-"+id[:20])
+		old := filepath.Join(dir, "NagiSend-"+id[:20])
+		dir = filepath.Join(dir, "Nagi-"+id[:20])
+		if _, err := os.Lstat(old); err == nil {
+			dir = old
+		}
 		a.update(func(s *State) { s.Path = dir })
 		if e = safeDir(dir, true); e != nil {
 			return e

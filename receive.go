@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"sync"
 	"time"
 )
 
@@ -278,35 +279,67 @@ func (a *App) receive(ctx context.Context, p peer, dir string, online bool) erro
 			return e
 		}
 	}
-	buf := make([]byte, chunk)
-	for i, f := range files {
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
-		path := filepath.Join(dir, f.Name)
-		if e := safeDir(filepath.Dir(path), online); e != nil {
-			return e
-		}
-		if _, e := inspect(path, f); e == nil {
-			if e = a.verify(ctx, i, path); e != nil {
-				return e
+	// Independent files have separate journals. Never process one file in two workers.
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	var group sync.WaitGroup
+	var once sync.Once
+	var first error
+	jobs := make(chan int, len(files))
+	for i := range files {
+		jobs <- i
+	}
+	close(jobs)
+	for range min(3, len(files)) {
+		group.Add(1)
+		go func() {
+			defer group.Done()
+			buf := make([]byte, chunk)
+			for i := range jobs {
+				if ctx.Err() != nil {
+					return
+				}
+				if err := a.receiveOne(ctx, p, dir, online, i, files[i], buf); err != nil {
+					once.Do(func() { first = err; cancel() })
+					return
+				}
 			}
-		} else if online && os.IsNotExist(e) {
-			if e = a.transfer(ctx, p, i, path, buf); e != nil {
-				return e
-			}
-		} else {
-			return e
-		}
-		a.progress(i, f.Size, "SHA-256 通過")
-		if online {
-			c, cancel := context.WithTimeout(ctx, 3*time.Second)
-			if r, e := p.get(c, fmt.Sprintf("/ack?i=%d", i)); e == nil {
-				r.Body.Close()
-			}
-			cancel()
-		}
+		}()
+	}
+	group.Wait()
+	if first != nil {
+		return first
+	}
+	if ctx.Err() != nil {
+		return ctx.Err()
 	}
 	a.say("驗證完成", fmt.Sprintf("%d 個檔案的 SHA-256 均與清單一致。", len(files)))
+	return nil
+}
+
+func (a *App) receiveOne(ctx context.Context, p peer, dir string, online bool, i int, f item, buf []byte) error {
+	path := filepath.Join(dir, f.Name)
+	if e := safeDir(filepath.Dir(path), online); e != nil {
+		return e
+	}
+	if _, e := inspect(path, f); e == nil {
+		if e = a.verify(ctx, i, path); e != nil {
+			return e
+		}
+	} else if online && os.IsNotExist(e) {
+		if e = a.transfer(ctx, p, i, path, buf); e != nil {
+			return e
+		}
+	} else {
+		return e
+	}
+	a.progress(i, f.Size, "SHA-256 通過")
+	if online {
+		c, cancel := context.WithTimeout(ctx, 3*time.Second)
+		if r, e := p.get(c, fmt.Sprintf("/ack?i=%d", i)); e == nil {
+			r.Body.Close()
+		}
+		cancel()
+	}
 	return nil
 }

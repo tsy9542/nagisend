@@ -51,14 +51,14 @@ func folder(dir string) { exec.Command("explorer.exe", dir).Start() }
 func pick(file bool) (string, error) {
 	cmd := exec.Command("powershell.exe", "-NoProfile", "-STA", "-Command", `[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; Add-Type -AssemblyName System.Windows.Forms; $f=New-Object Windows.Forms.FolderBrowserDialog; $f.ShowNewFolderButton=$true; if ($f.ShowDialog() -eq 'OK'){[Console]::WriteLine($f.SelectedPath)}`)
 	if file {
-		cmd.Args[len(cmd.Args)-1] = `[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; Add-Type -AssemblyName System.Windows.Forms; $f=New-Object Windows.Forms.OpenFileDialog; if ($f.ShowDialog() -eq "OK"){[Console]::WriteLine($f.FileName)}`
+		cmd.Args[len(cmd.Args)-1] = `[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; Add-Type -AssemblyName System.Windows.Forms; $f=New-Object Windows.Forms.OpenFileDialog; $f.Multiselect=$true; if ($f.ShowDialog() -eq "OK"){foreach($path in $f.FileNames){[Console]::WriteLine($path)}}`
 	}
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
 	b, err := cmd.Output()
 	if err != nil {
 		return "", fmt.Errorf("無法開啟資料夾選擇器，請直接貼上完整路徑")
 	}
-	return strings.TrimSpace(strings.TrimPrefix(string(b), "\ufeff")), nil
+	return strings.ReplaceAll(strings.TrimSpace(strings.TrimPrefix(string(b), "\ufeff")), "\r\n", "\n"), nil
 }
 func linked(st os.FileInfo) bool {
 	return st.Sys().(*syscall.Win32FileAttributeData).FileAttributes&syscall.FILE_ATTRIBUTE_REPARSE_POINT != 0
