@@ -1,0 +1,187 @@
+package main
+
+import (
+	"context"
+	"encoding/base32"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log"
+	"net"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+)
+
+type request struct{ ID, Action, Mode, IP, Code, Dir string }
+
+func lastFolder(path string) string {
+	root, e := os.UserConfigDir()
+	if e != nil {
+		return ""
+	}
+	pathfile := filepath.Join(root, "NagiSend", "destination.txt")
+	if path != "" {
+		if os.MkdirAll(filepath.Dir(pathfile), 0700) == nil {
+			_ = os.WriteFile(pathfile, []byte(path), 0600)
+		}
+		return path
+	}
+	b, e := os.ReadFile(pathfile)
+	if e != nil {
+		return ""
+	}
+	if _, e := splitDir(string(b)); e != nil {
+		return ""
+	}
+	return string(b)
+}
+func (a *App) start(q request) error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.state.Busy {
+		return errors.New("已有任務進行中")
+	}
+	dir, e := splitDir(q.Dir)
+	if e != nil {
+		return e
+	}
+	if q.Mode != "verify" && !validIP(q.IP) {
+		return errors.New("請輸入傳送端 Wi-Fi 的私人 IPv4 位址，例如 172.20.10.2")
+	}
+	code := strings.ToUpper(strings.NewReplacer("-", "", " ", "", "\n", "", "\r", "").Replace(q.Code))
+	if q.Mode == "receive" || q.Mode == "test" {
+		if _, e := base32.StdEncoding.DecodeString(code); len(code) != 24 || e != nil || strings.Contains(code, "=") {
+			return errors.New("請核對傳送端顯示的 6 組配對碼（每組 4 字元）")
+		}
+	} else if q.Mode != "send" && q.Mode != "verify" {
+		return errors.New("未知模式")
+	}
+	a.state = initial()
+	a.state.Mode = q.Mode
+	a.state.Stage = "準備中"
+	a.state.Path = dir
+	a.state.Busy = true
+	ctx, cancel := context.WithCancel(context.Background())
+	a.cancel = cancel
+	go func() {
+		var err error
+		switch q.Mode {
+		case "send":
+			err = a.share(ctx, dir, q.IP)
+		case "verify":
+			err = a.runReceive(ctx, peer{}, dir, q.Mode, "")
+		default:
+			p := peer{client(code), "https://" + net.JoinHostPort(q.IP, port), code[16:]}
+			defer p.cli.CloseIdleConnections()
+			err = a.runReceive(ctx, p, dir, q.Mode, q.ID)
+		}
+		paused := ctx.Err() != nil
+		cancel()
+		a.update(func(s *State) {
+			s.Busy = false
+			s.Code = ""
+			if paused {
+				s.Stage = "已暫停"
+				s.Note = "已保留檔案。請選原本的資料夾再啟動。"
+			} else if err != nil {
+				s.Stage = "需要處理"
+				s.Note = err.Error()
+			}
+		})
+	}()
+	return nil
+}
+func main() {
+	ln, e := net.Listen("tcp4", "127.0.0.1:0")
+	if e != nil {
+		log.Fatal(e)
+	}
+	key := token(20)
+	addr := ln.Addr().String()
+	base := "http://" + addr
+	home, _ := os.UserHomeDir()
+	dir := filepath.Join(home, "Downloads")
+	a := &App{state: initial()}
+	mux := http.NewServeMux()
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if r.Host != addr {
+			http.Error(w, "local only", 403)
+			return
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("X-Frame-Options", "DENY")
+		w.Header().Set("Referrer-Policy", "no-referrer")
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'")
+		if r.Method == "GET" && r.URL.Path == "/" {
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			fmt.Fprint(w, page)
+			return
+		}
+		if r.Method != "POST" || r.URL.Path != "/api" || r.Header.Get("X-Session") != key || r.Header.Get("Origin") != base {
+			http.Error(w, "denied", 403)
+			return
+		}
+		var q request
+		if json.NewDecoder(io.LimitReader(r.Body, 8192)).Decode(&q) != nil {
+			http.Error(w, "Bad JSON", 400)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		write := func(v any) { json.NewEncoder(w).Encode(v) }
+		var err error
+		switch q.Action {
+		case "init":
+			write(map[string]any{"ips": addresses(), "dir": dir, "last": lastFolder("")})
+			return
+		case "state":
+			a.update(func(s *State) { write(s) })
+			return
+		case "start":
+			err = a.start(q)
+		case "pause":
+			a.update(func(s *State) {
+				if s.Busy {
+					a.cancel()
+				}
+			})
+		case "pick", "file":
+			var path string
+			path, err = pick(q.Action == "file")
+			if err == nil {
+				write(map[string]string{"path": path})
+				return
+			}
+		case "open":
+			a.update(func(s *State) {
+				if s.Path != "" {
+					if st, e := os.Stat(s.Path); e == nil && st.IsDir() {
+						folder(s.Path)
+					}
+				}
+			})
+		case "quit":
+			a.update(func(s *State) {
+				if s.Busy {
+					err = errors.New("請先暫停任務")
+				} else {
+					go func() { time.Sleep(time.Second); os.Exit(0) }()
+				}
+			})
+		default:
+			err = errors.New("未知指令")
+		}
+		if err != nil {
+			write(map[string]string{"error": err.Error()})
+			return
+		}
+		write(map[string]bool{"ok": true})
+	})
+	url := base + "/#" + key
+	fmt.Println("NagiSend 1.0 | Keep this window open.\nIf the browser does not open, paste this private URL into your browser:\n" + url)
+	show(url)
+	log.Fatal(http.Serve(ln, mux))
+}

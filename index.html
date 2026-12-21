@@ -1,0 +1,78 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NagiSend · 資料傳輸</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf2f6;color:#16334b;font:15px/1.55 "Segoe UI","Microsoft JhengHei",sans-serif;font-variant-numeric:tabular-nums}main{width:min(1080px,96%);margin:24px auto}header,.row,.spread,.tabs,.metric{display:flex;align-items:center;gap:9px}.spread,header{justify-content:space-between}header{padding:21px 26px;background:#142f46;color:white;border-radius:17px}.logo{display:inline-block;color:#70e1c9;margin-right:12px}h1,h2,h3,p{margin:0}h1{font-size:22px;letter-spacing:.2px}h2{font-size:17px}header small{color:#cadce8}section{display:grid;grid-template-columns:minmax(320px,39fr) minmax(0,61fr);gap:16px;margin-top:16px}article,footer{background:white;border:1px solid #dbe5ed;border-radius:16px;padding:22px}section article{min-height:495px}footer{margin-top:16px;padding:16px 22px}button,input,select{font:inherit;border:1px solid #cddbe3;border-radius:8px;background:white;color:inherit;padding:10px 12px;min-width:0}button{font-weight:600;cursor:pointer;white-space:nowrap}button:hover{border-color:#047e72}button:disabled{opacity:.55;cursor:default}.tabs{background:#edf3f6;border-radius:11px;padding:4px;gap:3px}.tabs button{flex:1;background:none;border:none;padding:9px 3px;font-size:14px}.tabs .on{box-shadow:0 1px 5px #152c4522;background:white;color:#04796e}.primary{background:#06776c;border-color:#06776c;color:white;flex:1}.primary:hover{background:#005e56}input,select{width:100%}label{display:block;font-size:13px;font-weight:600;margin:15px 0 5px}small,.hint{color:#547085;font-size:13px}.hint{margin:10px 0;overflow-wrap:anywhere}.badge{background:#e0f5ef;color:#006c60;padding:5px 12px;font-weight:600;border-radius:20px;font-size:13px}.warn{background:#fff0db;color:#9c4513}.hero{font-size:42px;font-weight:600;line-height:1.35;letter-spacing:-1.8px}.track{background:#e4edf1;border-radius:8px;height:10px;overflow:hidden;margin:12px 0}.track i{display:block;height:100%;background:#008977;transition:width .4s}.metric{justify-content:space-between;gap:16px;flex-wrap:wrap;margin:22px 0}.metric b{display:block;font-size:18px}.list{border-top:1px solid #dce6eb;padding-top:17px}.file{margin-top:18px}.file .track{height:6px;margin:7px 0}.file .track i{background:#386cb1}.file small{font-size:12px}.pair{margin-top:16px;background:#ebf7f4;padding:14px;border-radius:10px}.pair b{display:block;font:600 19px/1.65 Consolas,monospace;letter-spacing:.4px;color:#02685b;overflow-wrap:anywhere}#msg,#problem{overflow-wrap:anywhere}#problem{color:#9c4513}#published{user-select:all}#go{margin-top:17px}.controls{flex-wrap:wrap;margin-top:12px}.controls button{font-size:13px;padding:7px 10px}summary{cursor:pointer;font-weight:600}details{margin-top:13px;color:#49637a;font-size:13px}code{overflow-wrap:anywhere}[hidden]{display:none!important}
+@media(max-width:800px){section{grid-template-columns:1fr}section article{min-height:0}header{padding:16px}h1{font-size:18px}header small{display:none}article{padding:16px}.hero{font-size:32px}.metric b{font-size:15px}.spread{flex-wrap:wrap}main{margin:10px auto}}
+#files{max-height:350px;overflow:auto;overflow-wrap:anywhere}.file b{min-width:0} [hidden]{display:none!important}</style>
+<main>
+<header><h1><span class="logo">⇄</span>NagiSend</h1><small>區域網路傳輸　 ·　 v1.0</small></header>
+<section><article>
+<div class="tabs"><button id="send">傳送</button><button id="receive">接收</button><button id="verify">只驗證</button></div>
+<p id="tip" class="hint"></p>
+<label for="dir" id="dirlabel">資料夾</label><div class="row"><input id="dir" spellcheck="false"><button id="file">檔案</button><button id="pick">資料夾</button></div>
+<div class="hint" id="location"></div>
+<div id="from"><label for="ip">傳送端 Wi-Fi IPv4</label><select id="ip"></select>
+<div id="pair" class="pair" hidden><small>傳送端 IP　·　請輸入接收端</small><b id="host"></b><small>本次配對碼　·　僅供自己的接收端使用</small><b id="published"></b></div></div>
+<div id="to"><label for="remote">傳送端顯示的 IP</label><input placeholder="例如 172.20.10.2" id="remote" autocomplete="off"><label for="code">配對碼　·　6 組，每組 4 碼</label><input id="code" spellcheck="false" placeholder="可省略空格，不分大小寫" autocomplete="off"></div>
+<div class="row" id="go"><button id="test">預覽清單</button><button class="primary" id="start">啟動</button><button id="pause" hidden>暫停</button></div>
+<p class="hint" id="problem"></p>
+<details><summary>手機熱點連不上？</summary>確認兩台都連到同一支手機，IP 為傳送端 Wi-Fi 介面。按「重新偵測」可更新 IP。若 Windows 阻擋，請在可信任網路僅允許本程式通訊，勿關閉防火牆。若熱點禁止裝置互連，請改連家用路由器。<br><button id="refresh">重新偵測</button></details>
+</article><article>
+<div class="spread"><h2 id="action">傳輸進度</h2><span id="stage" class="badge">待命</span></div>
+<div class="spread" style="margin-top:16px"><span id="pct" class="hero">0.00%</span><span id="total"></span></div><div class="track"><i id="bar" style="width:0"></i></div>
+<div class="metric"><div><small id="rateTitle">傳輸速度</small><b id="rate">—</b></div><div><small id="etaTitle">傳輸剩餘時間</small><b id="eta">—</b></div><div><small>已通過驗證</small><b id="count">0 / 0</b></div></div>
+<div class="list"><div class="spread"><h2>檔案清單</h2><small id="free">SHA-256</small></div><div id="files"></div></div>
+</article></section>
+<footer><div class="spread"><h2>目前狀態</h2><small id="clock"></small></div><p id="msg" style="margin-top:8px">先在傳送端開始分享，再從接收端連線。傳輸期間請保持兩台電腦開機且不睡眠。</p><div class="hint" id="where"></div>
+<div class="row controls"><button id="open" disabled>開啟資料夾</button><button id="quit">結束程式</button><small>關閉分頁仍會執行。請保留黑色視窗，傳完後停止分享。</small></div></footer>
+</main>
+<script>
+const $=s=>document.getElementById(s),key=location.hash.slice(1),GB=n=>n<1e6?n.toLocaleString()+' B':n<1e9?(n/1e6).toFixed(2)+' MB':(n/1e9).toFixed(3)+' GB',sum=a=>a.reduce((b,c)=>b+c,0);
+let preview='',lastList='',mode='send',dirs={},samples=[],phase='',busy=false,closed=false,last=null,starting=false;
+async function call(Action,more={}){let r=await fetch('/api',{method:'POST',headers:{'X-Session':key},body:JSON.stringify({Action,...more})});if(!r.ok)throw Error('請用黑色視窗中的完整網址開啟工作台。');let d=await r.json();if(d.error)throw Error(d.error);return d}
+function error(e){$('problem').textContent=e.message}
+function place(){$('file').hidden=mode!=='send';$('location').textContent=mode==='receive'?'檔案會存入獨立的 NagiSend 子資料夾。':''}
+function choose(m){if(busy)return;dirs[mode]=$('dir').value||dirs[mode];mode=m;for(let v of ['send','receive','verify'])$(v).className=v===m?'on':'';
+ $('dir').value=dirs[m];$('from').hidden=m!=='send';$('to').hidden=$('test').hidden=m!=='receive';
+ $('dirlabel').textContent=m==='send'?'選擇單一檔案或整個資料夾':m==='receive'?'儲存位置':'選取 NagiSend 收件目錄';
+ $('start').textContent={send:'開始分享',receive:'接收或續傳',verify:'完整驗證'}[m];
+ $('tip').textContent={send:'資料夾會包含隱藏檔及子目錄。讀完所有檔案才會顯示配對碼。',receive:'先預覽清單。確認來源可信再開始接收。',verify:'離線比對收件目錄中的 .nagisend.json 清單。'}[m];place();$('problem').textContent='';$('start').disabled=m==='receive'&&!preview}
+function eta(sec){if(!isFinite(sec)||sec<=0)return '—';return sec>=3600?Math.floor(sec/3600)+' 時 '+Math.floor(sec%3600/60)+' 分':sec>=60?Math.floor(sec/60)+' 分 '+Math.floor(sec%60)+' 秒':Math.ceil(sec)+' 秒'}
+function paint(s){
+ if(s.Busy&&!busy&&s.Mode!=='test'&&mode!==s.Mode){choose(s.Mode);$('dir').value=s.Path;place()}
+ busy=s.Busy;last=s;
+ if(s.ID&&s.Stage==='請確認清單')preview=s.ID;
+ $('start').disabled=mode==='receive'&&!preview;
+ 
+ for(let v of ['send','receive','verify','dir','ip','code','remote','pick','file','quit','refresh'])$(v).disabled=busy;
+ $('start').hidden=busy;$('test').hidden=busy||mode!=='receive';$('pause').hidden=!busy;$('pause').textContent=s.Mode==='send'?'停止分享':'暫停';
+ $('pair').hidden=!s.Code;$('host').textContent=s.IP;$('published').textContent=(s.Code.match(/.{1,4}/g)||[]).join(' ');
+ $('stage').textContent=s.Stage;$('stage').className=s.Stage==='需要處理'?'badge warn':'badge';
+ if(s.Mode==='receive'&&s.Stage==='驗證完成')dirs.verify=s.Path; if(s.Note)$('msg').textContent=s.Note;
+ $('where').textContent=s.Path;$('open').disabled=!s.Path;$('clock').textContent=new Date().toLocaleTimeString();
+ let full=sum(s.Sizes.map(x=>x.Size)),checked=s.Labels.filter(l=>l==='SHA-256 通過'||l==='接收端已驗證').length;
+ let v=s.Stage==='完整驗證'||s.Mode==='verify',re=s.Stage==='檢查續傳點',shown=s.Mode==='verify'?s.Checked:s.Done,done=sum(shown);
+ $('count').textContent=checked+' / '+s.Sizes.length;$('bar').style.width=(full?100*done/full:checked&&checked===s.Sizes.length?100:0)+'%';$('pct').textContent=((full?100*done/full:checked&&checked===s.Sizes.length?100:0)).toFixed(2)+'%';$('total').textContent=GB(done)+' / '+GB(full);
+ $('action').textContent=s.Mode==='verify'?'驗證進度':s.Stage==='計算來源摘要'?'讀取來源':s.Mode==='send'?'已送出（以接收端為準）':'資料進度';
+ let step=s.Stage+s.Mode;if(step!==phase){samples=[];phase=step}
+ let now=Date.now(),n=v?sum(s.Checked):done;
+ samples.push([now,n]);while(samples.length>1&&now-samples[0][0]>15000)samples.shift();
+ let speed=1000*(n-samples[0][1])/(now-samples[0][0]);
+ $('rateTitle').textContent=s.Stage==='計算來源摘要'?'讀取速度':v?'驗證速度':re?'續傳檢查':'傳輸速度';
+ $('rate').textContent=busy&&speed>0?(speed/1e6).toFixed(1)+' MB/s':'—';
+ $('etaTitle').textContent=v?'本檔驗證剩餘':'傳輸剩餘（不含驗證）';
+ let idx=s.Labels.indexOf('驗證中');$('eta').textContent=busy&&!re&&speed>0?eta((v&&idx>=0?s.Sizes[idx].Size-s.Checked[idx]:full-done)/speed):'—';
+ $('free').textContent=s.Free>=0?'可用 '+(s.Free/2**30).toFixed(1)+' GiB':'SHA-256';
+ if(!s.Busy&&lastList===s.Stage+s.ID+s.Path+s.Note)return;lastList=s.Busy?'':s.Stage+s.ID+s.Path+s.Note;
+ $('files').innerHTML=s.Sizes.map((f,i)=>{let verify=s.Labels[i]==='驗證中',b=verify?s.Checked[i]:shown[i],pct=((f.Size?100*b/f.Size:s.Labels[i]?100:0)).toFixed(2);
+ return '<div class="file"><div class="spread"><b>'+f.Name.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')+'</b><small>'+ (s.Labels[i]||'待處理')+'　'+pct+'%</small></div><div class="track"><i style="width:'+pct+'%;background:'+(verify?'#c47d18':s.Checked[i]===f.Size?'#078572':'#386cb1')+'"></i></div><small>'+(verify?'已讀回 ':'')+GB(b)+' / '+GB(f.Size)+'</small></div>'}).join('')
+}
+async function poll(){if(closed)return;try{paint(await call('state'))}catch(e){$('stage').textContent='面板已離線';$('msg').textContent='請確認程式仍在執行。若已關閉，請重新啟動並選原資料夾。'}}
+async function begin(m){if(starting||busy)return;if(m==='test')preview='';starting=true;samples=[];$('problem').textContent='';try{await call('start',{Mode:m,ID:preview,IP:(m==='send'?$('ip'):$('remote')).value.trim(),Code:$('code').value,Dir:$('dir').value});await poll()}catch(e){error(e)}finally{starting=false}}
+for(let m of ['send','receive','verify'])$(m).onclick=()=>choose(m)
+$('dir').oninput=place;$('start').onclick=()=>begin(mode);$('test').onclick=()=>begin('test');
+$('pause').onclick=()=>call('pause').then(poll).catch(error);
+for(let name of ['pick','file'])$(name).onclick=async()=>{try{let r=await call(name);if(r.path){$('dir').value=r.path;place()}}catch(e){error(e)}}
+$('open').onclick=()=>call('open').catch(error);$('quit').onclick=async()=>{try{await call('quit');closed=true;document.querySelector('main').textContent='程式已結束，可以關閉此分頁。'}catch(e){error(e)}}
+async function init(refresh){let a=await call('init');$('ip').replaceChildren(...a.ips.map(v=>new Option(v.Name+"　"+v.IP,v.IP)));if(!refresh){dirs={send:'',receive:a.last||a.dir,verify:a.last||a.dir};choose('send');await poll();setInterval(poll,850)}if(!a.ips.length)$('problem').textContent='尚未偵測到私人 IPv4。請連上熱點後重新偵測。'}
+$('refresh').onclick=()=>init(true).catch(error);init(false).catch(error)
+</script></html>
