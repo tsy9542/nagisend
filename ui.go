@@ -22,6 +22,7 @@ var assets embed.FS
 
 type request struct {
 	KeepOpen                        bool
+	Legacy                          bool
 	Direct                          bool
 	Destination                     string
 	Visual                          bool
@@ -102,7 +103,7 @@ func (a *App) start(q request) error {
 		if a.state.Stage != "請確認清單" || a.state.ID != q.ID || a.state.Visual != visual || a.state.Address != address {
 			return errors.New("請先確認本次清單")
 		}
-		targetDir, err := destination(dir, q.ID, a.state.Sizes, q.Direct)
+		targetDir, err := receiveDestination(dir, q.ID, a.state.Sizes, q.Direct, q.Legacy)
 		if err != nil {
 			return err
 		}
@@ -114,6 +115,7 @@ func (a *App) start(q request) error {
 	a.state = initial()
 	a.state.Mode = q.Mode
 	a.state.Direct = q.Direct
+	a.state.Legacy = q.Legacy && q.Mode == "receive"
 	a.state.Destination = q.Destination
 	a.state.Visual = visual
 	a.state.AutoStop = q.Mode == "send" && !q.KeepOpen
@@ -249,7 +251,7 @@ func main() {
 			files := a.state.Sizes
 			a.mu.Unlock()
 			var path string
-			path, err = destination(q.Dir, q.ID, files, q.Direct)
+			path, err = receiveDestination(q.Dir, q.ID, files, q.Direct, q.Legacy)
 			if err == nil {
 				write(map[string]string{"path": path})
 				return

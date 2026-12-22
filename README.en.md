@@ -1,5 +1,9 @@
 # Nagi — Quietly, files move.
 
+## v1.6.0 · Import a PolymarketTransfer checkpoint
+
+Close the old app on both PCs. Share only the unfinished original file. On the receiver select 匯入舊版進度（PM1） and the folder containing its .pmbridge.part and .pmbridge.part.sha256. Pair, review and resume. Nagi validates the PM1 header, copies the verified 16 MiB prefix and downloads the remainder. A bad first block stops the import. The original pair remains untouched. Allow space for the full new file plus 64 MiB. Retry with the same selections after interruption. The verified result lives in a separate Nagi batch. Moving it out prevents offline verification of that batch.
+
 [Windows x64](https://github.com/tsy9542/nagisend/releases/latest) · [繁體中文](README.md) · [MIT](LICENSE) · [Code signing policy](SIGNING.md) · [Privacy](SIGNING.md#privacy-policy)
 
 ![Nagi 1.3 numeric comparison during a local test, expired digits](docs/nagi-compare.webp)

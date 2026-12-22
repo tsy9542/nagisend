@@ -202,13 +202,36 @@ func (a *App) transfer(ctx context.Context, p peer, i int, path string, buf []by
 	if err = out.Truncate(off); err != nil {
 		return err
 	}
+	var source *legacyReader
+	if a.state.Legacy && off < f.Size {
+		source, err = openLegacy(filepath.Dir(filepath.Dir(path)), a.state.Sizes)
+		if err != nil {
+			return err
+		}
+		defer source.file.Close()
+		a.say("匯入舊版進度", "逐塊核對並複製到 Nagi 批次。原檔不變。")
+	}
 	for off < f.Size {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
 		block := buf[:min(int64(len(buf)), f.Size-off)]
-		if err = a.block(ctx, p, i, off, block); err != nil {
-			return err
+		if source != nil {
+			ok, readErr := source.read(block, off)
+			if readErr != nil {
+				return readErr
+			}
+			if !ok {
+				if off == 0 {
+					return errors.New("第一個舊版區塊驗證失敗，已停止以免整檔重傳")
+				}
+				source = nil
+			}
+		}
+		if source == nil {
+			if err = a.block(ctx, p, i, off, block); err != nil {
+				return err
+			}
 		}
 		if err = a.space(filepath.Dir(path), int64(len(block))); err != nil {
 			return err
@@ -228,6 +251,9 @@ func (a *App) transfer(ctx context.Context, p peer, i int, path string, buf []by
 		}
 		pos += 32
 		off += int64(len(block))
+		if source != nil {
+			a.progress(i, off, "已從舊版匯入")
+		}
 	}
 	if err = out.Close(); err != nil {
 		return err

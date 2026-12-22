@@ -24,7 +24,11 @@ func available(dir string) (int64, error) {
 	return int64(bytes), nil
 }
 func lock(dir string) (func(), error) {
-	p, e := syscall.UTF16PtrFromString(filepath.Join(dir, ".nagisend.lock"))
+	return lockNamed(dir, ".nagisend.lock")
+}
+
+func lockNamed(dir, name string) (func(), error) {
+	p, e := syscall.UTF16PtrFromString(filepath.Join(dir, name))
 	if e != nil {
 		return nil, e
 	}

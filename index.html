@@ -191,7 +191,7 @@ header:before{content:"";position:absolute;left:76%;top:50%;transform:translate(
 <label for="dir" id="dirlabel">來源路徑</label>
 <textarea id="dir" rows="2" spellcheck="false" placeholder="選擇檔案或貼上路徑"></textarea>
 <div class="row"><button id="file"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M5 3H14L20 9V21H5ZM14 3V9H20M9 13H16M9 17H14"/></svg>選擇檔案</button><button id="pick"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M2 7Q2 4 5 4H10L13 7H20Q22 7 22 9V17Q22 20 19 20H5Q2 20 2 17ZM3 10H21"/></svg>選擇資料夾</button></div>
-<div role="status" class="hint" id="pickStatus"></div><div id="layout" hidden><label for="saveMode">收件方式</label><select id="saveMode"><option value="batch">獨立批次（預設）</option><option value="direct">直接存入指定空資料夾</option></select></div>
+<div role="status" class="hint" id="pickStatus"></div><div id="layout" hidden><label for="saveMode">收件方式</label><select id="saveMode"><option value="batch">獨立批次（預設）</option><option value="legacy">匯入舊版進度（PM1）</option><option value="direct">直接存入指定空資料夾</option></select></div>
 <div class="hint" id="location" role="status"></div>
 <div id="method"><label for="how">配對方式</label><select id="how"><option value="visual">雙端確認（六位數）</option><option value="manual">手動輸入長碼</option></select></div>
 <div id="from"><label for="ip">傳送端 Wi-Fi IPv4</label><select id="ip"></select><button id="retry" hidden>重新偵測</button>
@@ -288,6 +288,7 @@ $('approve').onclick=()=>reply('approve');
 $('reject').onclick=()=>reply('reject');
 $('compare').oncancel=e=>{e.preventDefault();reply('reject')};
 let dest='',destKey='',destTimer,revision=0;
+const legacy=()=>$('saveMode').value==='legacy';
 const direct=()=>$('saveMode').value==='direct';
 function showPath(text,ready=false,blocked=false){
  const label=$('location');
@@ -298,20 +299,20 @@ function showPath(text,ready=false,blocked=false){
 function refreshDestination(){
  $('layout').hidden=mode!=='receive';
  $('saveMode').disabled=busy||picking||starting;
- const key=JSON.stringify([mode,preview,$('dir').value,direct(),last?.Stage,last?.Path]);
+ const key=JSON.stringify([mode,preview,$('dir').value,direct(),legacy(),last?.Stage,last?.Path]);
  if(destKey===key)return;
  destKey=key;dest='';clearTimeout(destTimer);const seq=++revision;
  if(mode!=='receive'){showPath('');return}
  if(last?.Mode==='receive'&&(busy||last.Stage==='驗證完成'||last.Stage==='已暫停')){
   showPath('本次收件位置\n'+last.Path,true);return
  }
- if(!preview){showPath(direct()?'保留來源的目錄結構，不再加一層 Nagi 資料夾。請用空資料夾或這批檔案的原收件目錄。':'每批資料分開存放，原有批次可續傳。預覽後會顯示完整路徑。');return}
+ if(!preview){showPath(legacy()?'請關閉舊工具，選含 .pmbridge.part 的資料夾。傳送端只選未傳完的原檔。匯入會保留舊檔，另需完整檔案空間。':direct()?'保留來源的目錄結構，不再加一層 Nagi 資料夾。請用空資料夾或這批檔案的原收件目錄。':'每批資料分開存放，原有批次可續傳。預覽後會顯示完整路徑。');return}
  showPath('正在檢查收件位置…');
  destTimer=setTimeout(async()=>{
   try{
-   const res=await call('destination',{ID:preview,Dir:$('dir').value,Direct:direct()});
+   const res=await call('destination',{ID:preview,Dir:$('dir').value,Legacy:legacy(),Direct:direct()});
    if(seq!==revision)return;
-   dest=res.path;showPath('確認後將存入\n'+dest,true)
+   dest=res.path;showPath((legacy()?'舊檔保留，另需完整檔案空間。先驗證本機區塊，再續傳。\n':'')+'確認後將存入\n'+dest,true)
   }catch(e){if(seq===revision)showPath(e.message,false,true)}
   if(seq===revision)syncStart()
  },160)
@@ -385,7 +386,7 @@ function paint(s){
  if(s.Busy&&!busy){
   const active=s.Mode==='test'?'receive':s.Mode;
   $('how').value=s.Visual?'visual':'manual';
-  if(active==='receive')$('saveMode').value=s.Direct?'direct':'batch';if(mode!==active){choose(active);$('dir').value=s.Path;place()}
+  if(s.Mode==='receive')$('saveMode').value=s.Legacy?'legacy':s.Direct?'direct':'batch';if(mode!==active){choose(active);$('dir').value=s.Path;place()}
  }
  renderDialog(s.Compare);
  $('how').disabled=s.Busy;
@@ -465,7 +466,7 @@ async function begin(m){if(starting||busy||picking||(m==='receive'&&!dest))retur
  $('how').disabled=$('start').disabled=$('test').disabled=true;
  $('stage').textContent='啟動中…';
  if(m==='send'){$('pair').hidden=false;$('credentials').hidden=true;$('pairStatus').textContent='正在啟動分享…'}
- try{await call('start',{Mode:m,KeepOpen:$('finishMode').value==='keep',Visual:visual(),Direct:direct(),Destination:dest,ID:preview,IP:(m==='send'?$('ip'):$('remote')).value.trim(),Code:$('code').value,Dir:$('dir').value});await poll()}catch(e){$('pair').hidden=true;error(e);$('stage').textContent='需要處理'}finally{starting=false;$('how').disabled=busy;$('test').disabled=false;syncStart();if(!busy)scheduleSearch()}}
+ try{await call('start',{Mode:m,KeepOpen:$('finishMode').value==='keep',Visual:visual(),Legacy:legacy(),Direct:direct(),Destination:dest,ID:preview,IP:(m==='send'?$('ip'):$('remote')).value.trim(),Code:$('code').value,Dir:$('dir').value});await poll()}catch(e){$('pair').hidden=true;error(e);$('stage').textContent='需要處理'}finally{starting=false;$('how').disabled=busy;$('test').disabled=false;syncStart();if(!busy)scheduleSearch()}}
 for(let m of ['send','receive','verify'])$(m).onclick=()=>{if(!starting)choose(m)}
 $('dir').oninput=place;$('start').onclick=()=>begin(mode);$('test').onclick=()=>begin('test');
 $('pause').onclick=()=>call('pause').then(poll).catch(error);
