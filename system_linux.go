@@ -12,7 +12,11 @@ func available(dir string) (int64, error) {
 	return int64(st.Bavail) * st.Bsize, e
 }
 func lock(dir string) (func(), error) {
-	f, e := os.OpenFile(filepath.Join(dir, ".nagisend.lock"), os.O_CREATE|os.O_WRONLY, 0600)
+	return lockNamed(dir, ".nagisend.lock")
+}
+
+func lockNamed(dir, name string) (func(), error) {
+	f, e := os.OpenFile(filepath.Join(dir, name), os.O_CREATE|os.O_WRONLY, 0600)
 	if e != nil {
 		return nil, e
 	}

@@ -246,7 +246,17 @@ func (a *App) runReceive(ctx context.Context, p peer, dir, mode, expected string
 			return errors.New("請重新預覽檔案清單")
 		}
 		base := dir
-		dir, e = destination(base, id, list, direct)
+		if a.state.Legacy {
+			if e = safeDir(base, false); e != nil {
+				return e
+			}
+			unlock, err := lockNamed(base, ".pmbridge.lock")
+			if err != nil {
+				return errors.New("請先關閉舊版傳輸工具，確認目錄可寫入")
+			}
+			defer unlock()
+		}
+		dir, e = receiveDestination(base, id, list, direct, a.state.Legacy)
 		if e != nil {
 			return e
 		}

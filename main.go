@@ -44,6 +44,7 @@ type State struct {
 	Devices               []*device
 	AutoStop, AutoStopped bool
 	Destination           string
+	Legacy                bool
 	Direct                bool
 	Compare               *comparison
 	PairNote, Address     string

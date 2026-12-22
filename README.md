@@ -1,5 +1,13 @@
 # Nagi — Quietly, files move.
 
+## v1.6.0 · 從 PolymarketTransfer 匯入
+
+1. 兩台結束舊工具。傳送端只選一個未傳完的原始檔，不要選整個資料夾。
+2. 接收端選「匯入舊版進度（PM1）」，指定直接含有同名 .pmbridge.part 和 .pmbridge.part.sha256 的目錄。兩台核對六位數，再按「接收或續傳」。
+3. Nagi 核對 PM1 整檔摘要，逐塊驗證並複製連續有效的 16 MiB 區塊。第一塊不符就停止，後續損壞或未完整記錄的部分改由網路補傳。最後逐位元組核對整檔 SHA-256。
+4. 舊檔保留，另需容納整個新檔與 64 MiB 預留空間。結果放在畫面顯示的 Nagi 子目錄。若中斷，重新選同一來源和舊目錄、再次匯入。已驗證的 Nagi 進度優先。不要同時開舊工具。
+5. 確認「驗證完成」後，若其他程式要求原路徑，可將子目錄內的正式檔移至上一層，勿覆寫既有檔案。移出後原 Nagi 批次不能再用「只驗證」。
+
 [Windows x64 下載](https://github.com/tsy9542/nagisend/releases/latest) · [English](README.en.md) · [MIT](LICENSE) · [Code signing policy](SIGNING.md) · [Privacy](SIGNING.md#privacy-policy)
 
 ## 1.5.0 更新與收件設定
