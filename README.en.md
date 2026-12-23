@@ -1,5 +1,11 @@
 # Nagi — Quietly, files move.
 
+## v1.7.0 · Add files across folders
+
+- Reopen **Add files** or **Add folder** to accumulate sources across folders on the same drive, including a data file and a detached SHA-256 checksum.
+- Share only the chosen files and folder contents, preserving their paths relative to the common parent. Use separate batches for different drives.
+- To resume, select the same source list and destination. Adding or removing sources may create a new batch while keeping the original progress intact. Nagi's own resume journals are not ordinary shareable files.
+
 ## v1.6.0 · Import a PolymarketTransfer checkpoint
 
 Close the old app on both PCs. Share only the unfinished original file. On the receiver select 匯入舊版進度（PM1） and the folder containing its .pmbridge.part and .pmbridge.part.sha256. Pair, review and resume. Nagi validates the PM1 header, copies the verified 16 MiB prefix and downloads the remainder. A bad first block stops the import. The original pair remains untouched. Allow space for the full new file plus 64 MiB. Retry with the same selections after interruption. The verified result lives in a separate Nagi batch. Moving it out prevents offline verification of that batch.
