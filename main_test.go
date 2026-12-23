@@ -201,6 +201,115 @@ func TestMultiple(t *testing.T) {
 		t.Fatal("duplicate")
 	}
 }
+// A data file and a detached checksum may be chosen in either order,
+// without scanning any other file in their common parent.
+func TestCrossFolderSelection(t *testing.T) {
+	base := t.TempDir()
+	data := filepath.Join(base, "data", "trades.parquet")
+	checksum := filepath.Join(base, "checks", "nested", "trades.parquet.sha256")
+	unselected := filepath.Join(base, "data", "private.txt")
+	for _, f := range []string{data, checksum, unselected} {
+		if err := os.MkdirAll(filepath.Dir(f), 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(f, []byte(filepath.Base(f)), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ctx := context.Background()
+	a := &App{state: initial()}
+	root, list, err := a.scan(ctx, strings.Join([]string{data, checksum}, "\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if root != base || len(list) != 2 {
+		t.Fatalf("root=%q, list=%v", root, list)
+	}
+	for i, path := range []string{checksum, data} {
+		rel, _ := filepath.Rel(base, path)
+		hash := fmt.Sprintf("%x", sha256.Sum256([]byte(filepath.Base(path))))
+		if got := list[i]; got.Name != filepath.ToSlash(rel) || got.Hash != hash {
+			t.Errorf("unexpected item: %+v", got)
+		}
+	}
+	_, reversed, err := a.scan(ctx, strings.Join([]string{checksum, data}, "\n"))
+	if err != nil || len(reversed) != 2 || reversed[0] != list[0] || reversed[1] != list[1] {
+		t.Fatalf("selection order changed manifest: %v, %v", reversed, err)
+	}
+	_, mixed, err := a.scan(ctx, strings.Join([]string{filepath.Dir(checksum), data}, "\n"))
+	if err != nil || len(mixed) != 2 || mixed[0] != list[0] || mixed[1] != list[1] {
+		t.Fatalf("folder and file produced a different manifest: %v, %v", mixed, err)
+	}
+	if _, _, err := a.scan(ctx, strings.Join([]string{filepath.Dir(data), data}, "\n")); err == nil {
+		t.Fatal("overlapping selections must not duplicate file entries")
+	}
+
+	// Serve the same selection over the existing protocol and check the
+	// receiver keeps the relative hierarchy and verifies both files.
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	done := make(chan error, 1)
+	sender := &App{state: initial()}
+	go func() { done <- sender.share(ctx, strings.Join([]string{data, checksum}, "\n"), "127.0.0.1") }()
+	defer func() { cancel(); <-done }()
+	var code string
+	for i := 0; i < 500 && code == ""; i++ {
+		time.Sleep(20 * time.Millisecond)
+		sender.update(func(s *State) { code = s.Code })
+	}
+	if code == "" {
+		t.Fatal("no server")
+	}
+	code, port, err := parsePairing(code)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := peer{client(code), "https://127.0.0.1:" + port, code[16:]}
+	defer p.cli.CloseIdleConnections()
+	remote, _, err := p.catalog(ctx)
+	if err != nil || len(remote) != 2 || remote[0] != list[0] || remote[1] != list[1] {
+		t.Fatalf("remote manifest: %v, %v", remote, err)
+	}
+	dst := t.TempDir()
+	receiver := &App{state: initial()}
+	receiver.load(remote)
+	if err := receiver.receive(ctx, p, dst, true); err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range remote {
+		received, err := os.ReadFile(filepath.Join(dst, filepath.FromSlash(f.Name)))
+		if err != nil || fmt.Sprintf("%x", sha256.Sum256(received)) != f.Hash {
+			t.Fatalf("received %s: %v", f.Name, err)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(dst, "data", "private.txt")); !os.IsNotExist(err) {
+		t.Fatal("unselected source was transferred")
+	}
+}
+
+func TestCrossFolderRejectsLinkedParent(t *testing.T) {
+	base := t.TempDir()
+	real := filepath.Join(base, "real")
+	if err := os.Mkdir(real, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(real, "a.txt"), []byte("a"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(base, "link")
+	if err := os.Symlink(real, link); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	other := filepath.Join(base, "b.txt")
+	if err := os.WriteFile(other, []byte("b"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	a := &App{state: initial()}
+	if _, _, err := a.scan(context.Background(), strings.Join([]string{other, filepath.Join(link, "a.txt")}, "\n")); err == nil {
+		t.Fatal("linked source parent was accepted")
+	}
+}
+
 func BenchmarkBlockSHA256(b *testing.B) {
 	data := make([]byte, chunk)
 	b.SetBytes(chunk)

@@ -67,19 +67,54 @@ func (a *App) load(list []item) {
 		s.Labels = make([]string, len(list))
 	})
 }
+// sharedSourceDir preserves the previous layout for a single selection or
+// siblings and keeps relative paths intact when sources span multiple folders.
+func sharedSourceDir(paths []string) (string, error) {
+	if len(paths) == 0 {
+		return "", errors.New("請加入至少一個來源")
+	}
+	dir := filepath.Dir(paths[0])
+	for _, path := range paths {
+		if filepath.Dir(path) == path {
+			return "", errors.New("請選擇檔案或子資料夾")
+		}
+		if !strings.EqualFold(filepath.VolumeName(dir), filepath.VolumeName(path)) {
+			return "", errors.New("不同磁碟的來源請分批傳送")
+		}
+		parent := filepath.Dir(path)
+		for {
+			rel, err := filepath.Rel(dir, parent)
+			if err != nil {
+				return "", fmt.Errorf("無法取得共用上層目錄：%w", err)
+			}
+			if rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+				break
+			}
+			next := filepath.Dir(dir)
+			if next == dir {
+				return "", errors.New("來源沒有共用的上層目錄")
+			}
+			dir = next
+		}
+	}
+	return dir, nil
+}
+
 func (a *App) scan(ctx context.Context, src string) (string, []item, error) {
 	paths := strings.Split(src, "\n")
 	sort.Strings(paths)
-	dir := filepath.Dir(paths[0])
-	if dir == paths[0] {
-		return "", nil, errors.New("請選擇檔案或子資料夾")
+	dir, err := sharedSourceDir(paths)
+	if err != nil {
+		return "", nil, err
 	}
 	var list []item
 	a.say("掃描中", "正在列出檔案，包含隱藏檔案。")
-	var err error
 	for _, src = range paths {
-		if filepath.Dir(src) != dir {
-			return "", nil, errors.New("多選時請選同一層的檔案或資料夾")
+		// Walk only explicitly selected sources, never the common ancestor.
+		// Check the intervening directories too, since a selected file can
+		// otherwise sit below a link or Windows reparse point.
+		if err = safeDir(filepath.Dir(src), false); err != nil {
+			return "", nil, fmt.Errorf("來源資料夾無法安全讀取：%w", err)
 		}
 		err = filepath.WalkDir(src, func(path string, d fs.DirEntry, e error) error {
 			if e != nil {

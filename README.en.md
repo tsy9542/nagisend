@@ -1,5 +1,11 @@
 # Nagi — Quietly, files move.
 
+## v1.7.0 · Add files across folders
+
+- Reopen **Add files** or **Add folder** to accumulate sources across folders on the same drive, including a data file and a detached SHA-256 checksum.
+- Share only the chosen files and folder contents, preserving their paths relative to the common parent. Use separate batches for different drives.
+- To resume, select the same source list and destination. Adding or removing sources may create a new batch while keeping the original progress intact. Nagi's own resume journals are not ordinary shareable files.
+
 ## v1.6.0 · Import a PolymarketTransfer checkpoint
 
 Close the old app on both PCs. Share only the unfinished original file. On the receiver select 匯入舊版進度（PM1） and the folder containing its .pmbridge.part and .pmbridge.part.sha256. Pair, review and resume. Nagi validates the PM1 header, copies the verified 16 MiB prefix and downloads the remainder. A bad first block stops the import. The original pair remains untouched. Allow space for the full new file plus 64 MiB. Retry with the same selections after interruption. The verified result lives in a separate Nagi batch. Moving it out prevents offline verification of that batch.
@@ -15,7 +21,7 @@ Since v1.3.1 Nagi uses the native Windows IFileOpenDialog for multi-file and fol
 Nagi sends files directly between two PCs on a trusted LAN. The Go binary serves a local browser interface in Traditional Chinese. No cloud account or external storage is needed.
 
 1. Unzip the same release on both PCs. Launch Nagi.exe and keep the console open. Its private local URL can reopen the panel.
-2. On the sender (傳送), select files from one folder with 選擇檔案 or choose a folder with 選擇資料夾. You can also drop items from one directory onto Nagi.exe in Explorer. Review hidden files before sharing. Choose your LAN adapter and press 開始分享. Reading the source once creates the SHA-256 manifest.
+2. On the sender (傳送), use 加入檔案 (Add files) or 加入資料夾 (Add folder) repeatedly to accumulate sources across folders on the same drive. Edit the paths (one per line) or use 清空 (Clear) to start over. Only selected files and folder contents are shared; relative paths from the common parent are retained. Use separate batches for different drives. You can also drop items onto Nagi.exe in Explorer. Review hidden files before sharing. Choose your LAN adapter and press 開始分享. Reading the source once creates the SHA-256 manifest.
 3. On the receiver (接收), choose the destination parent. Select the sender's IP from discovery or enter it manually. Include the port if displayed. Use 雙端確認 on both PCs, select 發起配對 on the receiver and compare all six digits within 90 seconds. Reject unexpected or mismatched prompts. Select 數字相同 on both devices only if all digits match. Review the resulting manifest and select 接收或續傳.
 4. Wait for 驗證完成. Each file is read back and checked before publication. By default sharing stops after every authorized session acknowledges all files. Revoke individual sessions with 撤銷. Manual codes bind to the first IP and rotate on revocation. Use 停止分享 if a peer leaves without acknowledging. Closing the browser alone does not stop the process.
 5. To resume, select the same sources and destination parent, pair again and preview. Keep the .nagisend.part and .sha256 files. For offline verification (只驗證) select the directory containing .nagisend.json.
