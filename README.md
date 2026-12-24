@@ -1,5 +1,7 @@
 # Nagi — Quietly, files move.
 
+[支持這個專案](https://sponsor.madebyseren.com/support?project=nagi)
+
 ## v1.7.0 · 跨資料夾累積選檔
 
 - 傳送端可重複按「加入檔案」或「加入資料夾」，累積同一磁碟不同層的來源，適合原始資料與 SHA-256 校驗檔分開存放的情境。
